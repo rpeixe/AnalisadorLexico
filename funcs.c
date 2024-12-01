@@ -1,48 +1,42 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <strings.h>
 
 #include "funcs.h"
 
-buffer_t* allocate_buffer(int bufferSize) {
-    buffer_t* pBuffer = (buffer_t *) malloc(sizeof(buffer_t));
+Buffer* allocate_buffer(int bufferSize) {
+    Buffer* pBuffer = (Buffer *) malloc(sizeof(Buffer));
     pBuffer->size = bufferSize;
-    pBuffer->buffer = (char *) calloc(bufferSize, sizeof(char));
+    pBuffer->text = (char *) calloc(bufferSize, sizeof(char));
     pBuffer->nextCharBufferPos = 0;
     pBuffer->nextCharFileLine = 0;
 
     return pBuffer;
 }
 
-void deallocate_buffer(buffer_t* pBuffer) {
-    free(pBuffer->buffer);
+void deallocate_buffer(Buffer* pBuffer) {
+    free(pBuffer->text);
     free(pBuffer);
 }
 
-lexem_t* allocate_lexem() {
-    lexem_t* pLexem = (lexem_t *) malloc(sizeof(lexem_t));
-    pLexem->lexem = (char *) calloc(65, sizeof(char));
+Lexeme* allocate_lexem() {
+    Lexeme* pLexem = (Lexeme *) malloc(sizeof(Lexeme));
+    pLexem->text = (char *) calloc(65, sizeof(char));
     pLexem->line = 0;
 
     return pLexem;
 }
 
-void deallocate_lexem(lexem_t* pLexem) {
-    free(pLexem->lexem);
+void deallocate_lexem(Lexeme* pLexem) {
+    free(pLexem->text);
     free(pLexem);
 }
 
-char get_next_char(FILE* pFile, buffer_t* pBuffer, int repeat) {
-    if(repeat != 0) {
-        pBuffer->nextCharBufferPos--;
-    }
-
-    if(pBuffer->buffer[pBuffer->nextCharBufferPos] == '\0') {
+char get_next_char(FILE* pFile, Buffer* pBuffer) {
+    if(pBuffer->text[pBuffer->nextCharBufferPos] == '\0') {
         pBuffer->nextCharBufferPos = 0;
         pBuffer->nextCharFileLine++;
 
-        char *result = fgets(pBuffer->buffer, pBuffer->size, pFile);
+        char *result = fgets(pBuffer->text, pBuffer->size, pFile);
         if (result == NULL) {
             if (ferror(pFile)) {
                 printf("An error ocurred while reading the file.\n");
@@ -52,7 +46,7 @@ char get_next_char(FILE* pFile, buffer_t* pBuffer, int repeat) {
         }
     }
 
-    char nextChar = pBuffer->buffer[pBuffer->nextCharBufferPos];
+    char nextChar = pBuffer->text[pBuffer->nextCharBufferPos];
     pBuffer->nextCharBufferPos++;
     return nextChar;
 }
@@ -61,96 +55,36 @@ int is_letter(char c) {
     return ((c >= 65 && c <=90) || (c >= 97 && c <= 122));
 }
 
-int get_lexem_token(char* lexem) {
-    const char* tokenNames[] = {
-        "AUTO",
-        "BREAK",
-        "CASE",
-        "CHAR",
-        "CONST",
-        "CONTINUE",
-        "DEFAULT",
-        "DO",
-        "DOUBLE",
-        "ELSE",
-        "ENUM",
-        "EXTERN",
-        "FLOAT",
-        "FOR",
-        "GOTO",
-        "IF",
-        "INT",
-        "LONG",
-        "REGISTER",
-        "RETURN",
-        "SHORT",
-        "SIGNED",
-        "SIZEOF",
-        "STATIC",
-        "STRUCT",
-        "SWITCH",
-        "TYPEDEF",
-        "UNION",
-        "UNSIGNED",
-        "VOID",
-        "VOLATILE",
-        "WHILE",
-        "_PACKED",
-    };
+char upper_case(char c) {
+    if (c >= 'a' && c <= 'z') {
+        return c - 32;
+    }
 
-    int i = 0;
+    return c;
+}
 
-    for (int i = 0; i < 33; i++)
+int get_lexeme_token(char* lexeme) {
+    int i;
+
+    for (int i = 1; i <= 33; i++)
     {
-        if (strcasecmp(lexem, tokenNames[i]) == 0) {
-            return i;
+        char c1 = lexeme[0];
+        char c2 = TOKEN_NAMES[i][0];
+        int j = 0;
+        while (c1 == c2) {
+            if (c1 == '\0') {
+                return i;
+            }
+
+            j++;
+            c1 = lexeme[j];
+            c2 = TOKEN_NAMES[i][j];
         }
     }
     
     return ID;
 }
 
-char* get_token_name(int token) {
-    const char* tokenNames[] = {
-        "AUTO",
-        "BREAK",
-        "CASE",
-        "CHAR",
-        "CONST",
-        "CONTINUE",
-        "DEFAULT",
-        "DO",
-        "DOUBLE",
-        "ELSE",
-        "ENUM",
-        "EXTERN",
-        "FLOAT",
-        "FOR",
-        "GOTO",
-        "IF",
-        "INT",
-        "LONG",
-        "REGISTER",
-        "RETURN",
-        "SHORT",
-        "SIGNED",
-        "SIZEOF",
-        "STATIC",
-        "STRUCT",
-        "SWITCH",
-        "TYPEDEF",
-        "UNION",
-        "UNSIGNED",
-        "VOID",
-        "VOLATILE",
-        "WHILE",
-        "_PACKED",
-        "ID",
-    };
-
-    return (char *) tokenNames[token];
-}
-
-void print_lexem(lexem_t l) {
-    printf("Linha: %d, Lexema: %s, Token: %s\n", l.line, l.lexem, get_token_name(l.token));
+void print_lexeme(Lexeme lexeme) {
+    printf("Linha: %d, Lexema: %s, Token: %s\n", lexeme.line, lexeme.text, TOKEN_NAMES[lexeme.token]);
 }

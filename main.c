@@ -2,8 +2,9 @@
 #include <stdlib.h>
 
 #include "funcs.c"
+#include "states.c"
 
-#define BUFFERSIZE 256
+#define BUFFER_SIZE 256
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
@@ -11,41 +12,63 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    FILE *pFile = fopen(argv[1], "r");
-    if (pFile == NULL) {
+    FILE *file = fopen(argv[1], "r");
+    if (file == NULL) {
         printf("An error occurred while trying to open the file.\n");
         return 2;
     }
 
-    buffer_t *pBuffer = allocate_buffer(BUFFERSIZE);
+    Buffer *buffer = allocate_buffer(BUFFER_SIZE);
 
-    int repeat = 0, i = 0;
-    char c;
-    lexem_t *pLexem = allocate_lexem();
-    while ((c = get_next_char(pFile, pBuffer, repeat)) != EOF) {
-        repeat = 0;
+    int i = 0;
+    char c = get_next_char(file, buffer);
+    Lexeme *lexeme = allocate_lexem();
+    StateMachine *lexerStateMachine = create_lexer_state_machine();
+    Token currentToken;
 
-        if (is_letter(c)) {
-            pLexem->lexem[i] = c;
-            i++;
+    while (c != EOF) {
+        while (c != EOF && !state_machine_is_accepting(lexerStateMachine)) {
+            Transition transition = get_state_machine_transition(lexerStateMachine, c);
+
+            if (transition.store == 1) {
+                lexeme->text[i] = c;
+                i++;
+            }
+            if (transition.advance == 1) {
+                c = get_next_char(file, buffer);
+            }
+            if (transition.token > 0) {
+                currentToken = transition.token;
+            }
+
+            lexerStateMachine->currentStateId = transition.nextStateId;
         }
-        else if (i != 0) {
-            // Acabou um lexema
-            pLexem->lexem[i] = '\0';
-            pLexem->line = pBuffer->nextCharFileLine;
-            pLexem->token = get_lexem_token(pLexem->lexem);
+        if (state_machine_is_accepting(lexerStateMachine)) {
+            lexeme->text[i] = '\0';
+            lexeme->line = buffer->nextCharFileLine;
 
-            print_lexem(*pLexem);
+            if (currentToken == 0) {
+                printf("An error occurred while parsing the lexeme.");
+            }
+            if (currentToken == ID) {
+                lexeme->token = get_lexeme_token(lexeme->text);
+            }
+            else {
+                lexeme->token = currentToken;
+            }
 
-            repeat = 1;
+            print_lexeme(*lexeme);
+
             i = 0;
+            lexerStateMachine->currentStateId = 1;
         }
     }
 
-    deallocate_lexem(pLexem);
-    deallocate_buffer(pBuffer);
+    deallocate_lexem(lexeme);
+    deallocate_buffer(buffer);
+    deallocate_state_machine(lexerStateMachine);
 
-    fclose(pFile);
+    fclose(file);
 
     return 0;
 }
