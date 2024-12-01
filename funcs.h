@@ -1,15 +1,8 @@
 #ifndef FUNCS_H
 #define FUNCS_H
 
-typedef struct Buffer {
-    char* text;
-    int size;
-    int nextCharBufferPos;
-    int nextCharFileLine;
-} Buffer;
-
 typedef enum Token {
-    ERROR,
+    ERROR = -1,
     AUTO,
     BREAK,
     CASE,
@@ -26,9 +19,11 @@ typedef enum Token {
     FOR,
     GOTO,
     IF,
+    INLINE,
     INT,
     LONG,
     REGISTER,
+    RESTRICT,
     RETURN,
     SHORT,
     SIGNED,
@@ -42,13 +37,21 @@ typedef enum Token {
     VOID,
     VOLATILE,
     WHILE,
-    _PACKED,
+    _ALIGNAS,
+    _ALIGNOF,
+    _ATOMIC,
+    _BOOL,
+    _COMPLEX,
+    _GENERIC,
+    _IMAGINARY,
+    _NORETURN,
+    _STATIC_ASSERT,
+    _THREAD_LOCAL,
     ID,
     NUM
 } Token;
 
-const char* TOKEN_NAMES[] = {
-    "ERROR",
+const char *TOKEN_NAMES[] = {
     "AUTO",
     "BREAK",
     "CASE",
@@ -65,9 +68,11 @@ const char* TOKEN_NAMES[] = {
     "FOR",
     "GOTO",
     "IF",
+    "INLINE",
     "INT",
     "LONG",
     "REGISTER",
+    "RESTRICT",
     "RETURN",
     "SHORT",
     "SIGNED",
@@ -81,26 +86,31 @@ const char* TOKEN_NAMES[] = {
     "VOID",
     "VOLATILE",
     "WHILE",
-    "_PACKED",
+    "_ALIGNAS",
+    "_ALIGNOF",
+    "_ATOMIC",
+    "_BOOL",
+    "_COMPLEX",
+    "_GENERIC",
+    "_IMAGINARY",
+    "_NORETURN",
+    "_STATIC_ASSERT",
+    "_THREAD_LOCAL",
     "ID",
     "NUM"
 };
 
-const int NUM_TOKENS = 36;
+typedef struct Buffer {
+    char* text;
+    int size;
+    int buffer_position;
+    int line;
+} Buffer;
 
 typedef struct Lexeme {
     char* text;
     Token token;
     int line;
 } Lexeme;
-
-Buffer* allocate_buffer(int bufferSize);
-void deallocate_buffer(Buffer* pBuffer);
-Lexeme* allocate_lexem();
-void deallocate_lexem(Lexeme* pLexem);
-char get_next_char(FILE* pFile, Buffer* pBuffer);
-int is_letter(char c);
-int get_lexeme_token(char* lexeme);
-void print_lexeme(Lexeme lexeme);
 
 #endif // FUNCS_H

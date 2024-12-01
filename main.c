@@ -3,6 +3,7 @@
 
 #include "funcs.c"
 #include "states.c"
+#include "keywords.c"
 
 #define BUFFER_SIZE 256
 
@@ -22,13 +23,14 @@ int main(int argc, char *argv[]) {
 
     int i = 0;
     char c = get_next_char(file, buffer);
-    Lexeme *lexeme = allocate_lexem();
-    StateMachine *lexerStateMachine = create_lexer_state_machine();
-    Token currentToken;
+    Lexeme *lexeme = allocate_lexeme();
+    StateMachine *lexer_state_machine = create_lexer_state_machine();
+    HashMap *keywords_map = create_keywords_table();
+    Token current_token = -1;
 
     while (c != EOF) {
-        while (c != EOF && !state_machine_is_accepting(lexerStateMachine)) {
-            Transition transition = get_state_machine_transition(lexerStateMachine, c);
+        while (c != EOF && !state_machine_is_accepting(lexer_state_machine)) {
+            Transition transition = get_state_machine_transition(lexer_state_machine, c);
 
             if (transition.store == 1) {
                 lexeme->text[i] = c;
@@ -37,36 +39,44 @@ int main(int argc, char *argv[]) {
             if (transition.advance == 1) {
                 c = get_next_char(file, buffer);
             }
-            if (transition.token > 0) {
-                currentToken = transition.token;
+            if (transition.token != -1) {
+                current_token = transition.token;
             }
 
-            lexerStateMachine->currentStateId = transition.nextStateId;
+            lexer_state_machine->current_state_id = transition.next_state_id;
         }
-        if (state_machine_is_accepting(lexerStateMachine)) {
+        if (state_machine_is_accepting(lexer_state_machine)) {
             lexeme->text[i] = '\0';
-            lexeme->line = buffer->nextCharFileLine;
+            lexeme->line = buffer->line;
 
-            if (currentToken == 0) {
-                printf("An error occurred while parsing the lexeme.");
+            if (current_token == -1) {
+                printf("An error occurred while parsing the lexeme.\n");
             }
-            if (currentToken == ID) {
-                lexeme->token = get_lexeme_token(lexeme->text);
+            if (current_token == ID) {
+                Token keyword;
+                if (is_reserved_keyword(keywords_map, lexeme->text, &keyword)) {
+                    lexeme->token = keyword;
+                }
+                else {
+                    lexeme->token = ID;
+                }
             }
             else {
-                lexeme->token = currentToken;
+                lexeme->token = current_token;
             }
 
             print_lexeme(*lexeme);
 
             i = 0;
-            lexerStateMachine->currentStateId = 1;
+            current_token = -1;
+            lexer_state_machine->current_state_id = 1;
         }
     }
 
-    deallocate_lexem(lexeme);
+    deallocate_lexeme(lexeme);
     deallocate_buffer(buffer);
-    deallocate_state_machine(lexerStateMachine);
+    deallocate_state_machine(lexer_state_machine);
+    deallocate_hash_map(keywords_map);
 
     fclose(file);
 
