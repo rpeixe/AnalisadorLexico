@@ -1,2 +1,11 @@
-> ID ACCEPTING (NEXT CHARSET ADVANCE STORE)*
-1 0 (2 A-Za-z 1 1)
+# # = comentario, > = estado, + = transicao
+# > ID ACCEPTING TOKEN
+# + NEXT ADVANCE STORE CHARSET
+
+> 0 0 ERROR
++ 0 1 0 .
++ 1 1 1 A-Za-z
+> 1 0 ERROR
++ 2 0 0 .
++ 1 1 1 A-Za-z
+> 2 1 ID

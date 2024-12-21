@@ -1,3 +1,6 @@
+#ifndef HMC
+#define HMC
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +28,23 @@ void hash_map_insert(HashMap *map, const char *key, int value) {
     map->nodes[hash] = new_node;
 }
 
+int hash_map_get(HashMap *map, const char *str, int *out_value) {
+    unsigned int hash = hash_function(str) % map->capacity;
+    HashMapNode *current = map->nodes[hash];
+
+    while (current) {
+        if (strcmp(current->key, str) == 0) {
+            if (out_value) {
+                *out_value = current->value;
+            }
+            return 1;
+        }
+        current = current->next;
+    }
+
+    return 0;
+}
+
 HashMap *allocate_hash_map(int capacity) {
     HashMap *new_table = (HashMap *) malloc(sizeof(HashMap));
 
@@ -49,3 +69,5 @@ void deallocate_hash_map(HashMap *map) {
     free(map->nodes);
     free(map);
 }
+
+#endif

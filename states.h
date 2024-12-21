@@ -5,17 +5,17 @@ typedef struct Transition {
     int next_state_id;
     int advance;
     int store;
-    int token;
 } Transition;
 
 typedef struct State {
-    Transition* transitions;
+    Transition** transitions;
     int id;
     int accepting;
+    int token;
 } State;
 
 typedef struct StateMachine {
-    State* states;
+    State** states;
     int current_state_id;
 } StateMachine;
 

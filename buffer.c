@@ -1,7 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "funcs.h"
+#include "buffer.h"
+#include "tokens.h"
 
 Buffer* allocate_buffer(int buffer_size) {
     Buffer* buffer = (Buffer *) malloc(sizeof(Buffer));
@@ -51,6 +52,6 @@ char get_next_char(FILE* file, Buffer* buffer) {
     return next_char;
 }
 
-void print_lexeme(Lexeme lexeme) {
-    printf("Linha: %d, Lexema: %s, Token: %s\n", lexeme.line, lexeme.text, TOKEN_NAMES[lexeme.token]);
+void print_lexeme(Lexeme *lexeme) {
+    printf("%s \"%s\" [linha: %d]\n", TOKEN_NAMES[lexeme->token], lexeme->text, lexeme->line);
 }

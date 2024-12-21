@@ -1,8 +1,9 @@
-#ifndef FUNCS_H
-#define FUNCS_H
+#ifndef TOKENS_H
+#define TOKENS_H
+
+#include "hash_map.h"
 
 typedef enum Token {
-    ERROR = -1,
     AUTO,
     BREAK,
     CASE,
@@ -47,6 +48,7 @@ typedef enum Token {
     _NORETURN,
     _STATIC_ASSERT,
     _THREAD_LOCAL,
+    ERROR,
     ID,
     NUM
 } Token;
@@ -96,21 +98,56 @@ const char *TOKEN_NAMES[] = {
     "_NORETURN",
     "_STATIC_ASSERT",
     "_THREAD_LOCAL",
+    "ERROR",
     "ID",
     "NUM"
 };
 
-typedef struct Buffer {
-    char* text;
-    int size;
-    int buffer_position;
-    int line;
-} Buffer;
+const char *RESERVED_KEYWORDS[] = {
+    "auto",
+    "break",
+    "case",
+    "char",
+    "const",
+    "continue",
+    "default",
+    "do",
+    "double",
+    "else",
+    "enum",
+    "extern",
+    "float",
+    "for",
+    "goto",
+    "if",
+    "inline",
+    "int",
+    "long",
+    "register",
+    "restrict",
+    "return",
+    "short", 
+    "signed",
+    "sizeof",
+    "static",
+    "struct",
+    "switch",
+    "typedef", 
+    "union",
+    "unsigned",
+    "void",
+    "volatile",
+    "while",
+    "_Alignas", 
+    "_Alignof",
+    "_Atomic",
+    "_Bool",
+    "_Complex",
+    "_Generic",
+    "_Imaginary", 
+    "_Noreturn",
+    "_Static_assert",
+    "_Thread_local"
+};
 
-typedef struct Lexeme {
-    char* text;
-    Token token;
-    int line;
-} Lexeme;
-
-#endif // FUNCS_H
+#endif // TOKENS_H
