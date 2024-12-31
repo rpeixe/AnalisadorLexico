@@ -1,14 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "buffer.h"
-#include "states.h"
-#include "hash_map.c"
+#include "hash_map.h"
+#include "state_machine.h"
+#include "scanner.h"
 
 #define NUM_TRANSITIONS 128
-#define NUM_STATES 3
+#define NUM_STATES 12
 
-State *allocate_state(int id, int accepting, int token) {
+State *allocate_state(int id, int accepting) {
     State *new_state = (State *) malloc(sizeof(State));
     new_state->id = id;
     new_state->accepting = accepting;
@@ -18,8 +18,6 @@ State *allocate_state(int id, int accepting, int token) {
     for (i = 0; i < NUM_TRANSITIONS; i++) {
         new_state->transitions[i] = (Transition *) malloc(sizeof(Transition));
     }
-
-    new_state->token = token;
 
     return new_state;
 }
@@ -42,26 +40,22 @@ void deallocate_state_machine(StateMachine *state_machine) {
     free(state_machine);
 }
 
-void set_state_transition(State *state, char transition, int next_state_id, int advance, int store) {
+void set_state_transition(State *state, char transition, int next_state_id, int advance, int store, int token_type) {
     state->transitions[transition]->next_state_id = next_state_id;
     state->transitions[transition]->advance = advance;
     state->transitions[transition]->store = store;
+    state->transitions[transition]->token_type = token_type;
 }
 
-void set_state_transition_range(State *state, const char *decoded_charset, int next_state_id, int advance, int store) {
+void set_state_transition_range(State *state, const char *decoded_charset, int next_state_id, int advance, int store, int token_type) {
     int i;
     for (i = 0; decoded_charset[i] != '\0'; i++) {
-        set_state_transition(state, decoded_charset[i], next_state_id, advance, store);
+        set_state_transition(state, decoded_charset[i], next_state_id, advance, store, token_type);
     }
 }
 
 State *get_current_state(StateMachine *state_machine) {
     return state_machine->states[state_machine->current_state_id];
-}
-
-Token get_current_token(StateMachine *state_machine) {
-    State *current_state = get_current_state(state_machine);
-    return current_state->token;
 }
 
 Transition *get_state_machine_transition(StateMachine *state_machine, char c) {
@@ -143,6 +137,7 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
                         charset_state = 2;
                     break;
 
+                    // Caractere de escape original para significar espaco
                     case 's':
                         (*out_decoded_charset)[j++] = ' ';
                         charset_state = 2;
@@ -150,6 +145,11 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
 
                     case 't':
                         (*out_decoded_charset)[j++] = '\t';
+                        charset_state = 2;
+                    break;
+
+                    case 'r':
+                        (*out_decoded_charset)[j++] = '\r';
                         charset_state = 2;
                     break;
 
@@ -189,8 +189,8 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
 StateMachine *create_state_machine(const char *path, HashMap *token_table) {
     FILE *file = fopen(path, "r");
     if (file == NULL) {
-        printf("An error occurred while trying to open the state machine file.\n");
-        return NULL;
+        fprintf(stderr, "Ocorreu um erro ao tentar abrir o arquivo de maquina de estados.\n");
+        exit(1);
     }
 
     StateMachine *state_machine = (StateMachine *) malloc(sizeof(StateMachine));
@@ -206,7 +206,7 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
             // Comentario
             case '#':
                 // Consome uma linha
-                fscanf(file, "%*[^\n]\n");
+                fscanf(file, "%*[^\n]%*c");
             break;
 
             // Linha vazia
@@ -215,47 +215,49 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
 
             // Estado
             case '>':
-                int id, accepting, token;
-                char token_name[32];
+                int id, accepting;
 
-                fscanf(file, "%d %d %s\n", &id, &accepting, token_name);
+                fscanf(file, "%d %d\n", &id, &accepting);
 
-                if (hash_map_get(token_table, token_name, &token)) {
-                    current_state = allocate_state(id, accepting, token);
-                }
-                else {
-                    printf("Error: unrecognized token in state machine file: %s\n", token_name);
-                    return NULL;
-                }
-                printf("Id: %d, Accepting: %d, Token: %s\n", id, accepting, TOKEN_NAMES[token]);
+                current_state = allocate_state(id, accepting);
+
+                // printf("Id: %d, Accepting: %d\n", id, accepting);
 
                 state_machine->states[id] = current_state;
             break;
 
             // Transicao
             case '+':
-                char charset[NUM_TRANSITIONS + 1];
-                int next, advance, store;
+                char charset[NUM_TRANSITIONS + 1], token_name[16];
+                int next, advance, store, token_type;
 
-                fscanf(file, "%d %d %d %s\n", &next, &advance, &store, charset);
-                printf("Next: %d, Advance: %d, Store: %d, Charset: %s\n", next, advance, store, charset);
+                fscanf(file, "%d %d %d %s %s\n", &next, &advance, &store, charset, token_name);
 
                 decode_charset(current_state, charset, &decoded_charset);
                 if (decoded_charset == 0) {
-                    printf("An error occurred while decoding the charset: %s.\n", charset);
+                    fprintf(stderr, "An error occurred while decoding the charset: %s.\n", charset);
                     return NULL;
                 }
 
-                set_state_transition_range(current_state, decoded_charset, next, advance, store);
+                // O valor de token_type e atribuido durante a verificacao
+                if (!hash_map_get(token_table, token_name, &token_type)) {
+                    fprintf(stderr, "Error: unrecognized token in state machine file: %s\n", token_name);
+                    return NULL;
+                }
+
+                // printf("Next: %d, Advance: %d, Store: %d, Charset: \"%s\", Token: %s\n", next, advance, store, decoded_charset, token_name);
+                set_state_transition_range(current_state, decoded_charset, next, advance, store, token_type);
             break;
 
             default:
-                printf("An error occurred while reading the state machine file.\n");
-                printf("Expected: #, > or +. Got: \'%c\'\n", c);
+                fprintf(stderr, "An error occurred while reading the state machine file.\n");
+                fprintf(stderr, "Expected: #, > or +. Got: \'%c\'\n", c);
                 return NULL;
             break;
         }
     }
+
+    fclose(file);
 
     return state_machine;
 }

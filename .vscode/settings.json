@@ -1,5 +1,7 @@
 {
     "files.associations": {
-        "hash_map.h": "c"
+        "hash_map.h": "c",
+        "tokens.h": "c",
+        "scanner.h": "c"
     }
 }

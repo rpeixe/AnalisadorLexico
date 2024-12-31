@@ -1,14 +1,11 @@
-#ifndef HMC
-#define HMC
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "hash_map.h"
 
-// Algoritmo DJB2
 unsigned int hash_function(const char *str) {
+    // Algoritmo DJB2
     unsigned int hash = 5381;
     int c;
 
@@ -69,5 +66,3 @@ void deallocate_hash_map(HashMap *map) {
     free(map->nodes);
     free(map);
 }
-
-#endif

@@ -1,11 +1,101 @@
-# # = comentario, > = estado, + = transicao
-# > ID ACCEPTING TOKEN
-# + NEXT ADVANCE STORE CHARSET
+# =============================================================== #
+# # = comentario, > = estado, + = transicao                       #
+# =============================================================== #
+# > ID ACCEPTING                                                  #
+# ID: ID do estado                                                #
+# ACCEPTING: se é estado de aceitação (pode ser sucesso ou erro)  #
+#                                                                 #
+# + NEXT ADVANCE STORE CHARSET TOKEN                              #
+# NEXT: proximo estado                                            #
+# ADVANCE: se o buffer deve avancar na leitura                    #
+# STORE: se o caractere deve ser guardado no token (-1 apaga)     #
+# CHARSET: caracteres em que se faz a transicao (veja abaixo)     #
+# TOKEN: o token que sera atribuido durante a transicao           #
+# =============================================================== #
+# Exemplos de charset:                                            #
+# a: transiciona na letra "a"                                     #
+# agh: transiciona em "a", "g" ou "h"                             #
+# a-zA-Z: transiciona em qualquer letra maiuscula ou minuscula    #
+# \s\n\r\t: transiciona em espaco, nova linha, recuo ou tabulacao #
+# .: transiciona em qualquer caractere ASCII                      #
+#                                                                 #
+# Transicoes mais abaixo possuem maior prioridade!!!              #
+# =============================================================== #
 
-> 0 0 ERROR
-+ 0 1 0 .
-+ 1 1 1 A-Za-z
-> 1 0 ERROR
-+ 2 0 0 .
-+ 1 1 1 A-Za-z
-> 2 1 ID
+
+# Estado inicial
+> 0 0
++ 2 1 0 . ERROR
++ 6 1 1 a-zA-Z ID
++ 7 1 1 0-9 NUM
+# Espacos em branco
++ 0 1 0 \s\n\t\r ERROR
+# Caracteres especiais
++ 1 1 1 + +
++ 1 1 1 - -
++ 1 1 1 * *
++ 1 1 1 ; ;
++ 1 1 1 , ,
++ 1 1 1 ( (
++ 1 1 1 ) )
++ 1 1 1 [ [
++ 1 1 1 ] ]
++ 1 1 1 { {
++ 1 1 1 } }
++ 3 1 1 / /
++ 8 1 1 < <
++ 9 1 1 > >
++ 10 1 1 = =
++ 11 1 1 ! ERROR
+
+# Estado final
+> 1 1
+
+# Estado de erro
+> 2 1
+
+# /
+> 3 0
++ 1 0 0 . /
++ 4 1 -1 * ERROR
+
+# Comentario sem * no final
+> 4 0
++ 4 1 0 . ERROR
++ 5 1 0 * ERROR
+
+# Comentario com * no final
+> 5 0
++ 4 1 0 . ERROR
++ 5 1 0 * ERROR
++ 0 1 0 / ERROR
+
+# ID
+> 6 0
++ 1 0 0 . ID
++ 6 1 1 a-zA-Z ID
+
+# NUM
+> 7 0
++ 1 0 0 . NUM
++ 7 1 1 0-9 NUM
+
+# <
+> 8 0
++ 1 0 0 . <
++ 1 1 1 = <=
+
+# >
+> 9 0
++ 1 0 0 . >
++ 1 1 1 = >=
+
+# =
+> 10 0
++ 1 0 0 . =
++ 1 1 1 = ==
+
+# !
+> 11 0
++ 2 0 0 . ERROR
++ 1 1 1 = !=
