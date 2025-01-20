@@ -16,30 +16,28 @@ unsigned int hash_function(const char *str) {
     return hash;
 }
 
-void hash_map_insert(HashMap *map, const char *key, int value) {
+void hash_map_insert(HashMap *map, const char *key, void *value) {
     unsigned int hash = hash_function(key) % map->capacity;
-    HashMapNode *new_node = malloc(sizeof(HashMapNode));
-    new_node->key = key;
+    HashMapNode *new_node = (HashMapNode *) malloc(sizeof(HashMapNode));
+    new_node->key = (char *) calloc(MAX_KEY_LEN, sizeof(char));
+    strncpy(new_node->key, key, MAX_KEY_LEN);
     new_node->value = value;
     new_node->next = map->nodes[hash];
     map->nodes[hash] = new_node;
 }
 
-int hash_map_get(HashMap *map, const char *str, int *out_value) {
-    unsigned int hash = hash_function(str) % map->capacity;
+void *hash_map_get(HashMap *map, const char *key) {
+    unsigned int hash = hash_function(key) % map->capacity;
     HashMapNode *current = map->nodes[hash];
 
     while (current) {
-        if (strcmp(current->key, str) == 0) {
-            if (out_value) {
-                *out_value = current->value;
-            }
-            return 1;
+        if (strcmp(current->key, key) == 0) {
+            return current->value;
         }
         current = current->next;
     }
 
-    return 0;
+    return NULL;
 }
 
 HashMap *allocate_hash_map(int capacity) {
@@ -58,6 +56,8 @@ void deallocate_hash_map(HashMap *map) {
         HashMapNode *current = map->nodes[i];
         while (current) {
             HashMapNode *next = current->next;
+            free(current->value);
+            free(current->key);
             free(current);
             current = next;
         }

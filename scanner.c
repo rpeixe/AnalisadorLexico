@@ -5,10 +5,10 @@
 #include "state_machine.h"
 #include "scanner.h"
 
-#define BUFFER_SIZE 256
+#define BUFFER_SIZE (256)
 
-#define TOKENS_TABLE_CAPACITY 128
-#define KEYWORDS_TABLE_CAPACITY 128
+#define TOKENS_TABLE_CAPACITY (128)
+#define KEYWORDS_TABLE_CAPACITY (128)
 
 const char *TOKEN_NAMES[] = {
     "ELSE",
@@ -75,7 +75,9 @@ void print_token(Token *token) {
 void populate_tokens_table(HashMap *map) {
     for (int i = 0; i < sizeof(TOKEN_NAMES) / sizeof(TOKEN_NAMES[0]); i++) {
         // Os tokens e palavras reservadas devem estar alinhados
-        hash_map_insert(map, TOKEN_NAMES[i], i);
+        int *index = (int *) malloc(sizeof(int));
+        *index = i;
+        hash_map_insert(map, TOKEN_NAMES[i], index);
     }
 }
 
@@ -89,7 +91,9 @@ HashMap *create_tokens_table() {
 void populate_keywords_table(HashMap *map) {
     for (int i = 0; i < sizeof(RESERVED_KEYWORDS) / sizeof(RESERVED_KEYWORDS[0]); i++) {
         // Os tokens e palavras reservadas devem estar alinhados
-        hash_map_insert(map, RESERVED_KEYWORDS[i], i);
+        int *index = (int *) malloc(sizeof(int));
+        *index = i;
+        hash_map_insert(map, RESERVED_KEYWORDS[i], index);
     }
 }
 
@@ -198,15 +202,18 @@ Token *get_token(FILE *file, Buffer *buffer, StateMachine *scanner_state_machine
         token->lexeme[lexeme_position] = '\0';
 
         if (current_token_type == TOKEN_IDENTIFIER) {
-            int keyword;
-            if (hash_map_get(keywords_map, token->lexeme, &keyword)) {
-                token->token_type = keyword;
+            // É um ID - verifica se é palavra reservada
+            int *keyword = (int *) hash_map_get(keywords_map, token->lexeme);
+
+            if (keyword) {
+                token->token_type = *keyword;
             }
             else {
                 token->token_type = current_token_type;
             }
         }
         else {
+            // Não é um ID
             token->token_type = current_token_type;
         }
 

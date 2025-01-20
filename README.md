@@ -6,7 +6,7 @@ else if int return void while
 
 ## Símbolos especiais
 
-\+ \- \* / < <= > >= == != = ; , \(\) \[\] \{\} /\* \*/
+\+ \- \* / < <= > >= == != = ; , \( \) \[ \] \{ \} /\* \*/
 
 ## Expressões regulares
 

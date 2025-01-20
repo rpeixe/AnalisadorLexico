@@ -70,7 +70,7 @@ int state_machine_is_accepting(StateMachine *state_machine) {
     return current_state->accepting == 1;
 }
 
-// Retorna 0 se nao chegar ou 1 se chegar no estado de aceitacao
+// Retorna 0 se não chegar ou 1 se chegar no estado de aceitacao
 int decode_charset(State *state, const char *charset, char (*out_decoded_charset)[129]) {
     int i = 0, j = 0, charset_state = 0;
     char c;
@@ -100,10 +100,10 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
 
             // Metacaractere .
             case 1:
-                return 0;
+                return 0; // se há entrada após o . então erro
             break;
 
-            // Caractere nao escapado
+            // Caractere não escapado
             case 2:
                 switch (c) {
                     // Caractere de escape
@@ -137,7 +137,7 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
                         charset_state = 2;
                     break;
 
-                    // Caractere de escape original para significar espaco
+                    // Caractere de escape original para significar espaço
                     case 's':
                         (*out_decoded_charset)[j++] = ' ';
                         charset_state = 2;
@@ -177,7 +177,7 @@ int decode_charset(State *state, const char *charset, char (*out_decoded_charset
 
     (*out_decoded_charset)[j] = '\0';
 
-    // Se estiver no estado de aceitacao, retorna a string
+    // Se estiver nos estados de aceitação, retorna 1
     if (charset_state == 1 || charset_state == 2) {
         return 1;
     }
@@ -229,29 +229,30 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
             // Transicao
             case '+':
                 char charset[NUM_TRANSITIONS + 1], token_name[16];
-                int next, advance, store, token_type;
+                int next, advance, store;
 
                 fscanf(file, "%d %d %d %s %s\n", &next, &advance, &store, charset, token_name);
 
                 decode_charset(current_state, charset, &decoded_charset);
                 if (decoded_charset == 0) {
-                    fprintf(stderr, "An error occurred while decoding the charset: %s.\n", charset);
+                    fprintf(stderr, "Ocorreu um erro ao decodificar o charset: %s.\n", charset);
                     return NULL;
                 }
 
-                // O valor de token_type e atribuido durante a verificacao
-                if (!hash_map_get(token_table, token_name, &token_type)) {
-                    fprintf(stderr, "Error: unrecognized token in state machine file: %s\n", token_name);
+                int *token_type = (int *) hash_map_get(token_table, token_name);
+                
+                if (token_type == NULL) {
+                    fprintf(stderr, "Erro: token nao reconhecido no arquivo de maquina de estados: %s\n", token_name);
                     return NULL;
                 }
 
                 // printf("Next: %d, Advance: %d, Store: %d, Charset: \"%s\", Token: %s\n", next, advance, store, decoded_charset, token_name);
-                set_state_transition_range(current_state, decoded_charset, next, advance, store, token_type);
+                set_state_transition_range(current_state, decoded_charset, next, advance, store, *token_type);
             break;
 
             default:
-                fprintf(stderr, "An error occurred while reading the state machine file.\n");
-                fprintf(stderr, "Expected: #, > or +. Got: \'%c\'\n", c);
+                fprintf(stderr, "Ocorreu um erro ao ler o arquivo de maquina de estados.\n");
+                fprintf(stderr, "Esperava: #, > ou +. Encontrou: \'%c\'\n", c);
                 return NULL;
             break;
         }
