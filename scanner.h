@@ -6,6 +6,13 @@
 #include "hash_map.h"
 #include "state_machine.h"
 
+#define BUFFER_SIZE (256)
+#define LEXEME_MAX_LENGTH (64)
+#define TOKENS_TABLE_CAPACITY (128)
+#define KEYWORDS_TABLE_CAPACITY (128)
+#define NUM_TOKENS (30)
+#define NUM_KEYWORDS (6)
+
 typedef struct Buffer {
     char* text;
     int size;
@@ -13,13 +20,6 @@ typedef struct Buffer {
     int line;
     int column;
 } Buffer;
-
-typedef struct Token {
-    char* lexeme;
-    int token_type;
-    int line;
-    int column;
-} Token;
 
 typedef enum {
     TOKEN_ELSE,
@@ -49,8 +49,17 @@ typedef enum {
     TOKEN_RIGHT_BRACKET,
     TOKEN_LEFT_BRACE,
     TOKEN_RIGHT_BRACE,
-    TOKEN_ERROR
+    TOKEN_ERROR,
+    TOKEN_EOF,
+    TOKEN_EMPTY // Não realmente um token, mas usado para os conjuntos First e Follow
 } TokenType;
+
+typedef struct Token {
+    char* lexeme;
+    TokenType token_type;
+    int line;
+    int column;
+} Token;
 
 extern const char *TOKEN_NAMES[];
 extern const char *RESERVED_KEYWORDS[];
@@ -58,13 +67,25 @@ extern const char *RESERVED_KEYWORDS[];
 Token* allocate_token();
 void deallocate_token(Token* token);
 void print_token(Token *token);
-void populate_tokens_table(HashMap *map);
-HashMap *create_tokens_table();
-void populate_keywords_table(HashMap *map);
-HashMap *create_keywords_table();
-Buffer *allocate_buffer();
-void deallocate_buffer(Buffer *buffer);
-char get_next_char(FILE *file, Buffer *buffer);
-Token *get_token(FILE *file, Buffer *buffer, StateMachine *scanner_state_machine, HashMap *keywords_map);
+
+void populate_tokens_table();
+void create_tokens_table();
+void deallocate_tokens_table();
+
+void populate_keywords_table();
+void create_keywords_table();
+void deallocate_keywords_table();
+
+void create_scanner_state_machine();
+void deallocate_scanner_state_machine();
+
+void allocate_buffer();
+void deallocate_buffer();
+
+void setup_scanner();
+void teardown_scanner();
+
+void get_next_char();
+void get_next_token();
 
 #endif // SCANNER_H

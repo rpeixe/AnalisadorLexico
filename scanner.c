@@ -5,10 +5,18 @@
 #include "state_machine.h"
 #include "scanner.h"
 
-#define BUFFER_SIZE (256)
+extern FILE* g_source_file;
+extern int g_scanner_verbose;
 
-#define TOKENS_TABLE_CAPACITY (128)
-#define KEYWORDS_TABLE_CAPACITY (128)
+Buffer *g_buffer;
+
+StateMachine *g_scanner_state_machine;
+
+HashMap *g_tokens_table;
+HashMap *g_keywords_table;
+
+char g_current_char;
+Token *g_current_token;
 
 const char *TOKEN_NAMES[] = {
     "ELSE",
@@ -38,7 +46,9 @@ const char *TOKEN_NAMES[] = {
     "]",
     "{",
     "}",
-    "ERROR"
+    "ERROR",
+    "EOF",
+    ""
 };
 
 const char *RESERVED_KEYWORDS[] = {
@@ -52,7 +62,7 @@ const char *RESERVED_KEYWORDS[] = {
 
 Token* allocate_token() {
     Token* token = (Token *) malloc(sizeof(Token));
-    token->lexeme = (char *) calloc(65, sizeof(char));
+    token->lexeme = (char *) calloc(LEXEME_MAX_LENGTH, sizeof(char));
     token->line = 0;
 
     return token;
@@ -72,155 +82,200 @@ void print_token(Token *token) {
     }
 }
 
-void populate_tokens_table(HashMap *map) {
-    for (int i = 0; i < sizeof(TOKEN_NAMES) / sizeof(TOKEN_NAMES[0]); i++) {
+void populate_tokens_table() {
+    int i;
+    for (i = 0; i < NUM_TOKENS; i++) {
         // Os tokens e palavras reservadas devem estar alinhados
         int *index = (int *) malloc(sizeof(int));
         *index = i;
-        hash_map_insert(map, TOKEN_NAMES[i], index);
+        hash_map_insert(g_tokens_table, TOKEN_NAMES[i], index);
     }
 }
 
-HashMap *create_tokens_table() {
-    HashMap *new_hash_map = allocate_hash_map(TOKENS_TABLE_CAPACITY);
-    populate_tokens_table(new_hash_map);
-
-    return new_hash_map;
+void create_tokens_table() {
+    g_tokens_table = allocate_hash_map(TOKENS_TABLE_CAPACITY);
+    populate_tokens_table();
 }
 
-void populate_keywords_table(HashMap *map) {
-    for (int i = 0; i < sizeof(RESERVED_KEYWORDS) / sizeof(RESERVED_KEYWORDS[0]); i++) {
+void deallocate_tokens_table() {
+    int i;
+
+    for (i = 0; i < g_tokens_table->capacity; i++) {
+        HashMapNode *current = g_tokens_table->nodes[i];
+        while (current) {
+            HashMapNode *next = current->next;
+            free(current->value);
+            current = next;
+        }
+    }
+    deallocate_hash_map(g_tokens_table);
+}
+
+void populate_keywords_table() {
+    int i;
+    for (i = 0; i < NUM_KEYWORDS; i++) {
         // Os tokens e palavras reservadas devem estar alinhados
         int *index = (int *) malloc(sizeof(int));
         *index = i;
-        hash_map_insert(map, RESERVED_KEYWORDS[i], index);
+        hash_map_insert(g_keywords_table, RESERVED_KEYWORDS[i], index);
     }
 }
 
-HashMap *create_keywords_table() {
-    HashMap *new_hash_map = allocate_hash_map(KEYWORDS_TABLE_CAPACITY);
-    populate_keywords_table(new_hash_map);
-
-    return new_hash_map;
+void create_keywords_table() {
+    g_keywords_table = allocate_hash_map(KEYWORDS_TABLE_CAPACITY);
+    populate_keywords_table();
 }
 
-Buffer *allocate_buffer() {
-    Buffer* buffer = (Buffer *) malloc(sizeof(Buffer));
-    buffer->size = BUFFER_SIZE;
-    buffer->text = (char *) calloc(BUFFER_SIZE, sizeof(char));
-    buffer->buffer_position = 0;
-    buffer->line = 1;
-    buffer->column = 0; // sera incrementado ao chamar get_next_char
+void deallocate_keywords_table() {
+    int i;
 
-    return buffer;
+    for (i = 0; i < g_keywords_table->capacity; i++) {
+        HashMapNode *current = g_keywords_table->nodes[i];
+        while (current) {
+            HashMapNode *next = current->next;
+            free(current->value);
+            current = next;
+        }
+    }
+    deallocate_hash_map(g_keywords_table);
 }
 
-void deallocate_buffer(Buffer *buffer) {
-    free(buffer->text);
-    free(buffer);
+void create_scanner_state_machine() {
+    g_scanner_state_machine = create_state_machine("states.txt", g_tokens_table);
 }
 
-char get_next_char(FILE *file, Buffer *buffer) {
-    // Mantem um registro do ultimo char para calcular linha e coluna
-    // Importante para que o \n nao seja reconhecido como parte da proxima linha
-    static char next_char = -1;
+void deallocate_scanner_state_machine() {
+    deallocate_state_machine(g_scanner_state_machine);
+}
 
-    if(buffer->text[buffer->buffer_position] == '\0') {
-        buffer->buffer_position = 0;
+void allocate_buffer() {
+    g_buffer = (Buffer *) malloc(sizeof(Buffer));
+    g_buffer->size = BUFFER_SIZE;
+    g_buffer->text = (char *) calloc(BUFFER_SIZE, sizeof(char));
+    g_buffer->buffer_position = 0;
+    g_buffer->line = 1;
+    g_buffer->column = 0; // sera incrementado ao chamar get_next_char
+}
 
-        char *result = fgets(buffer->text, buffer->size, file);
+void deallocate_buffer() {
+    free(g_buffer->text);
+    free(g_buffer);
+}
+
+// Funcao de utilidade para inicializar o scanner
+void setup_scanner() {
+    allocate_buffer();
+    create_keywords_table();
+    create_tokens_table();
+    create_scanner_state_machine();
+    get_next_char();
+    get_next_token();
+}
+
+// Funcao de utilidade para desalocar o scanner
+void teardown_scanner() {
+    deallocate_buffer();
+    deallocate_scanner_state_machine();
+    deallocate_keywords_table();
+    deallocate_tokens_table();
+    if (g_current_token != NULL) {
+        deallocate_token(g_current_token);
+        g_current_token = NULL;
+    }
+}
+
+void get_next_char() {
+    if(g_buffer->text[g_buffer->buffer_position] == '\0') {
+        g_buffer->buffer_position = 0;
+
+        char *result = fgets(g_buffer->text, g_buffer->size, g_source_file);
 
         if (result == NULL) {
-            if (ferror(file)) {
+            if (ferror(g_source_file)) {
                 fprintf(stderr, "Ocorreu um erro durante a leitura do arquivo.\n");
                 exit(1);
             }
             
-            return EOF;
+            g_current_char = EOF;
+            return;
         }
     }
 
-    if (next_char == '\n') {
-        buffer->line++;
-        buffer->column = 0;
+    if (g_current_char == '\n') {
+        g_buffer->line++;
+        g_buffer->column = 0;
     }
 
-    buffer->column++;
+    g_buffer->column++;
 
-    next_char = buffer->text[buffer->buffer_position++];
-
-    return next_char;
+    g_current_char = g_buffer->text[g_buffer->buffer_position++];
 }
 
-Token *get_token(FILE *file, Buffer *buffer, StateMachine *scanner_state_machine, HashMap *keywords_map) {
-    // Inicializa current_char na primeira vez que executa
-    static char current_char = -1;
-
-    // Look-ahead
-    if (ftell(file) == 0) {
-        current_char = get_next_char(file, buffer);
+void get_next_token() {
+    if (g_current_token == NULL) {
+        g_current_token = allocate_token();
     }
-    
-    Token *token = allocate_token();
+
     int lexeme_position = 0;
     int current_token_type = TOKEN_ERROR;
-    scanner_state_machine->current_state_id = 0;
+    g_scanner_state_machine->current_state_id = 0;
 
-    while (current_char != EOF && !state_machine_is_accepting(scanner_state_machine)) {
-        if (current_char < 0 || current_char > 127) {
+    while (g_current_char != EOF && !state_machine_is_accepting(g_scanner_state_machine)) {
+        if (g_current_char < -1) {
             // Se nao for um caractere ASCII, substitui por '?'
             // Nao sera aceito exceto em comentarios
             
-            current_char = '?';
+            g_current_char = '?';
         }
 
-        Transition *transition = get_state_machine_transition(scanner_state_machine, current_char);
+        Transition *transition = get_state_machine_transition(g_scanner_state_machine, g_current_char);
 
         current_token_type = transition->token_type;
 
         if (transition->store == 1) {
             if (lexeme_position == 0) {
-                token->line = buffer->line;
-                token->column = buffer->column;
+                g_current_token->line = g_buffer->line;
+                g_current_token->column = g_buffer->column;
             }
-            token->lexeme[lexeme_position++] = current_char;
+            g_current_token->lexeme[lexeme_position++] = g_current_char;
         }
         else if (transition->store == -1) {
             // Retrocede em caso de comentario
 
-            token->lexeme[--lexeme_position] = '\0';
+            g_current_token->lexeme[--lexeme_position] = '\0';
         }
 
         if (transition->advance) {
-            current_char = get_next_char(file, buffer);
+            get_next_char();
         }
 
-        scanner_state_machine->current_state_id = transition->next_state_id;
+        g_scanner_state_machine->current_state_id = transition->next_state_id;
     }
 
-    if (state_machine_is_accepting(scanner_state_machine)) {
-        token->lexeme[lexeme_position] = '\0';
+    if (state_machine_is_accepting(g_scanner_state_machine)) {
+        g_current_token->lexeme[lexeme_position] = '\0';
 
         if (current_token_type == TOKEN_IDENTIFIER) {
             // É um ID - verifica se é palavra reservada
-            int *keyword = (int *) hash_map_get(keywords_map, token->lexeme);
+            int *keyword = (int *) hash_map_get(g_keywords_table, g_current_token->lexeme);
 
             if (keyword) {
-                token->token_type = *keyword;
+                g_current_token->token_type = *keyword;
             }
             else {
-                token->token_type = current_token_type;
+                g_current_token->token_type = current_token_type;
             }
         }
         else {
             // Não é um ID
-            token->token_type = current_token_type;
+            g_current_token->token_type = current_token_type;
         }
 
-        return token;
+        if (g_scanner_verbose) {
+            print_token(g_current_token);
+        }
     }
     else {
-        deallocate_token(token);
-        return NULL;
+        g_current_token->token_type = TOKEN_EOF;
     }
 }

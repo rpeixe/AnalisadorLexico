@@ -56,7 +56,6 @@ void deallocate_hash_map(HashMap *map) {
         HashMapNode *current = map->nodes[i];
         while (current) {
             HashMapNode *next = current->next;
-            free(current->value);
             free(current->key);
             free(current);
             current = next;

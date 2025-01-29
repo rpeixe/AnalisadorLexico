@@ -3,18 +3,21 @@
 
 #include "state_machine.h"
 #include "scanner.h"
+#include "parser.h"
+
+extern Token *g_current_token;
+
+FILE *g_source_file = NULL;
+int g_scanner_verbose = 0;
 
 int main(int argc, char *argv[]) {
-    FILE *file = NULL;
-    int scanner_verbose = 0;
-    
     int i;
     for (i = 1; i < argc; i++) {
         if (argv[i][0] == '-') {
             switch (argv[i][1]) {
                 case 'l':
                 case 'L':
-                    scanner_verbose = 1;
+                    g_scanner_verbose = 1;
                 break;
 
                 default:
@@ -24,43 +27,38 @@ int main(int argc, char *argv[]) {
             }
         } 
         else {
-            if (file != NULL) {
+            if (g_source_file != NULL) {
                 fprintf(stderr, "Parametros incorretos. Uso:\n%s <fileName> [-l]\n", argv[0]);
                 exit(1);
             }
 
-            file = fopen(argv[i], "r");
-            if (file == NULL) {
+            g_source_file = fopen(argv[i], "r");
+            if (g_source_file == NULL) {
                 fprintf(stderr, "Ocorreu um erro na abertura do arquivo.\n");
                 exit(1);
             }
         }
     }
 
-    if (file == NULL) {
+    if (g_source_file == NULL) {
         fprintf(stderr, "Parametros incorretos. Uso:\n%s <fileName> [-l]\n", argv[0]);
         exit(1);
     }
 
-    Buffer *buffer = allocate_buffer();
-    HashMap *keywords_map = create_keywords_table();
-    HashMap *tokens_map = create_tokens_table();
-    StateMachine *scanner_state_machine = create_state_machine("states.txt", tokens_map);
-    Token *token;
+    setup_scanner();
 
-    while ((token = get_token(file, buffer, scanner_state_machine, keywords_map)) != NULL) {
-        if (scanner_verbose) {
-            print_token(token);
+    ASTNode *ast = parse_program();
+    print_ast(ast, 0);
+
+    /*while (g_current_token) {
+        if (g_scanner_verbose) {
+            print_token(g_current_token);
         }
-        deallocate_token(token);
-    }
+        get_next_token();
+    }*/
 
-    deallocate_buffer(buffer);
-    deallocate_state_machine(scanner_state_machine);
-    deallocate_hash_map(keywords_map);
-    deallocate_hash_map(tokens_map);
-
-    fclose(file);
+    teardown_scanner();
+    fclose(g_source_file);
 
     return 0;
 }

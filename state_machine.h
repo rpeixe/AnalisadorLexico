@@ -29,7 +29,7 @@ void set_state_transition_range(State *state, const char *decoded_charset, int n
 State *get_current_state(StateMachine *state_machine);
 Transition *get_state_machine_transition(StateMachine *state_machine, char c);
 int state_machine_is_accepting(StateMachine *state_machine);
-int decode_charset(State *state, const char *charset, char (*out_decoded_charset)[129]);
+int decode_charset(const char *charset, char (*out_decoded_charset)[129]);
 StateMachine *create_state_machine(const char *path, HashMap *token_table);
 
 #endif // STATE_MACHINE_H

@@ -1,0 +1,63 @@
+<program> ::= <declaration_list>
+<declaration_list> ::= <declaration> { <declaration_list> }
+<declaration> ::= <var_declaration> | <fun_declaration>
+<var_declaration> ::= <type_specifier> "ID" [ "[" "NUM" "]" ] ";"
+<type_specifier> ::= "INT" | "VOID"
+<fun_declaration> ::= <type_specifier> "ID" "(" <params> ")" <compound_stmt>
+<params> ::= <param_list> | "VOID"
+<param_list> ::= <param> { "," <param> }
+<param> ::= <type_specifier> "ID" [ "[" "]" ]
+<compound_stmt> ::= "{" <local_declarations> <statement_list> "}"
+<local_declarations> ::= { <var_declaration> }
+<statement_list> ::= { <statement> }
+<statement> ::= <expression_stmt> | <compound_stmt> | <selection_stmt> | <iteration_stmt> | <return_stmt>
+<expression_stmt> ::= [ <expression> ] ";"
+<selection_stmt> ::= "IF" "(" <expression> ")" <statement> [ "ELSE" <statement> ]
+<iteration_stmt> ::= "WHILE" "(" <expression> ")" <statement>
+<return_stmt> ::= "RETURN" [ <expression> ] ";"
+<expression> ::= <var> "=" <expression> | <simple_expression>
+<var> ::= "ID" [ "[" <expression> "]" ]
+<simple_expression> ::= <additive_expression> [ <relational> <additive_expression> ]
+<relational> ::= "<=" | "<" | ">" | ">=" | "==" | "!="
+<additive_expression> ::= <term> { <add> <term> }
+<add> ::= "+" | "-"
+<term> ::= <factor> { <mult> <factor> }
+<mult> ::= "*" | "/"
+<factor> ::= "(" <expression> ")" | <var> | <activation> | "NUM"
+<activation> ::= "ID" "(" <args> ")"
+<args> ::= [ <arg_list> ]
+<arg_list> ::= <expression> { "," <expression> }
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Regra                 | First                                                     | Follow                                                                          |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| <program>             | {"INT", "VOID"}                                           | {$}                                                                             |
+| <declaration_list>    | {"INT", "VOID"}                                           | {$}                                                                             |
+| <declaration>         | {"INT", "VOID"}                                           | {"INT", "VOID", $}                                                              |
+| <var_declaration>     | {"INT", "VOID"}                                           | {"INT", "VOID", "ID", "NUM", "IF", "WHILE", "RETURN", "(", "{", "}", ";", $}    |
+| <type_specifier>      | {"INT", "VOID"}                                           | {"ID"}                                                                          |
+| <fun_declaration>     | {"INT", "VOID"}                                           | {"INT", "VOID", $}                                                              |
+| <params>              | {"INT", "VOID"}                                           | {")"}                                                                           |
+| <param_list>          | {"INT", "VOID"}                                           | {")"}                                                                           |
+| <param>               | {"INT", "VOID"}                                           | {")", ","}                                                                      |
+| <compound_stmt>       | {"{"}                                                     | {"INT", "VOID", $}                                                              |
+| <local_declarations>  | {"INT", "VOID", ""}                                       | {"ID", "NUM", "IF", "WHILE", "RETURN", "(", "{", "}", ";"}                      |
+| <statement_list>      | {"ID", "NUM", "IF", "WHILE", "RETURN", "(", "{", ";", ""} | {"}"}                                                                           |
+| <statement>           | {"ID", "NUM", "IF", "WHILE", "RETURN", "(", "{", ";"}     | {"ID", "NUM", "IF", "WHILE", "RETURN", "ELSE", "(", "{", ";", "}"}              |
+| <expression_stmt>     | {"ID", "NUM", "(", ";"}                                   | {"ID", "NUM", "IF", "WHILE", "RETURN", "ELSE", "(", "{", ";", "}"}              |
+| <selection_stmt>      | {"IF"}                                                    | {"ID", "NUM", "IF", "WHILE", "RETURN", "ELSE", "(", "{", ";", "}"}              |
+| <iteration_stmt>      | {"WHILE"}                                                 | {"ID", "NUM", "IF", "WHILE", "RETURN", "ELSE", "(", "{", ";", "}"}              |
+| <return_stmt>         | {"RETURN"}                                                | {"ID", "NUM", "IF", "WHILE", "RETURN", "ELSE", "(", "{", ";", "}"}              |
+| <expression>          | {"ID", "NUM", "("}                                        | {")", "]", ";", ","}                                                            |
+| <var>                 | {"ID"}                                                    | {")", "]", ";", ",", "+", "-", "*", "/", "=", "<=", "<", ">", ">=", "==", "!="} |
+| <simple_expression>   | {"ID", "NUM", "("}                                        | {")", "]", ";", ","}                                                            |
+| <relational>          | {"<=", "<", ">", ">=", "==", "!="}                        |                                                                                 |
+| <additive_expression> | {"ID", "NUM", "("}                                        | {")", "]", ";", ",", "<=", "<", ">", ">=", "==", "!="}                          |
+| <add>                 | {"+", "-"}                                                |                                                                                 |
+| <term>                | {"ID", "NUM", "("}                                        | {")", "]", ";", ",", "+", "-", "<=", "<", ">", ">=", "==", "!="}                |
+| <mult>                | {"*", "/"}                                                |                                                                                 |
+| <factor>              | {"ID", "NUM", "("}                                        | {")", "]", ";", ",", "+", "-", "*", "/", "<=", "<", ">", ">=", "==", "!="}      |
+| <activation>          | {"ID"}                                                    | {")", "]", ";", ",", "+", "-", "*", "/", "<=", "<", ">", ">=", "==", "!="}      |
+| <args>                | {"ID", "NUM", "(", ""}                                    | {")"}                                                                           |
+| <arg_list>            | {"ID", "NUM", "("}                                        | {")"}                                                                           |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------

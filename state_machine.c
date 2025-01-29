@@ -41,10 +41,10 @@ void deallocate_state_machine(StateMachine *state_machine) {
 }
 
 void set_state_transition(State *state, char transition, int next_state_id, int advance, int store, int token_type) {
-    state->transitions[transition]->next_state_id = next_state_id;
-    state->transitions[transition]->advance = advance;
-    state->transitions[transition]->store = store;
-    state->transitions[transition]->token_type = token_type;
+    state->transitions[(int) transition]->next_state_id = next_state_id;
+    state->transitions[(int) transition]->advance = advance;
+    state->transitions[(int) transition]->store = store;
+    state->transitions[(int) transition]->token_type = token_type;
 }
 
 void set_state_transition_range(State *state, const char *decoded_charset, int next_state_id, int advance, int store, int token_type) {
@@ -60,7 +60,7 @@ State *get_current_state(StateMachine *state_machine) {
 
 Transition *get_state_machine_transition(StateMachine *state_machine, char c) {
     State *current_state = get_current_state(state_machine);
-    Transition *transition = current_state->transitions[c];
+    Transition *transition = current_state->transitions[(int) c];
 
     return transition;
 }
@@ -71,7 +71,7 @@ int state_machine_is_accepting(StateMachine *state_machine) {
 }
 
 // Retorna 0 se não chegar ou 1 se chegar no estado de aceitacao
-int decode_charset(State *state, const char *charset, char (*out_decoded_charset)[129]) {
+int decode_charset(const char *charset, char (*out_decoded_charset)[129]) {
     int i = 0, j = 0, charset_state = 0;
     char c;
 
@@ -233,8 +233,8 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
 
                 fscanf(file, "%d %d %d %s %s\n", &next, &advance, &store, charset, token_name);
 
-                decode_charset(current_state, charset, &decoded_charset);
-                if (decoded_charset == 0) {
+                int decode_status = decode_charset(charset, &decoded_charset);
+                if (decode_status == 0) {
                     fprintf(stderr, "Ocorreu um erro ao decodificar o charset: %s.\n", charset);
                     return NULL;
                 }

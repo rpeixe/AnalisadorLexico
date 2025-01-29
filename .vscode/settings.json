@@ -2,6 +2,9 @@
     "files.associations": {
         "hash_map.h": "c",
         "tokens.h": "c",
-        "scanner.h": "c"
+        "scanner.h": "c",
+        "predictive_tree.h": "c",
+        "stdlib.h": "c",
+        "string.h": "c"
     }
 }
