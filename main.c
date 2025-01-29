@@ -9,6 +9,7 @@ extern Token *g_current_token;
 
 FILE *g_source_file = NULL;
 int g_scanner_verbose = 0;
+int g_parser_verbose = 0;
 
 int main(int argc, char *argv[]) {
     int i;
@@ -18,6 +19,11 @@ int main(int argc, char *argv[]) {
                 case 'l':
                 case 'L':
                     g_scanner_verbose = 1;
+                break;
+
+                case 'p':
+                case 'P':
+                    g_parser_verbose = 1;
                 break;
 
                 default:
@@ -48,7 +54,10 @@ int main(int argc, char *argv[]) {
     setup_scanner();
 
     ASTNode *ast = parse_program();
-    print_ast(ast, 0);
+
+    if (g_parser_verbose) {
+        print_ast(ast, 0, 0);
+    }
 
     /*while (g_current_token) {
         if (g_scanner_verbose) {

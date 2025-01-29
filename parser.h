@@ -3,6 +3,8 @@
 
 #include "scanner.h"
 
+#define AST_CHILDREN (3)
+
 // Bitmask para o conjunto de sincronização (suporta até 32 tokens). Cada bit diz se o token está ou não no conjunto.
 typedef __uint32_t SYNC_SET;
 
@@ -13,49 +15,41 @@ typedef enum {
 } ASTNodeKind;
 
 typedef enum {
-    AST_IF_STMT,
-    AST_WHILE_STMT,
-    AST_RETURN_STMT,
-    AST_COMPOUND_STMT,
-    AST_EXPR_STMT,
-    AST_BINARY_OP,
-    AST_ASSIGN_OP,
-    AST_INDEX,
+    AST_IF,
+    AST_WHILE,
+    AST_RETURN,
+    AST_OP,
     AST_ID,
     AST_NUM,
-    AST_FUN_CALL,
-    AST_VAR_DECL,
-    AST_FUN_DECL,
-    AST_PARAM_DECL,
-    AST_TYPE,
-    AST_ARRAY
+    AST_TYPE
 } ASTNodeType;
 
 typedef struct ASTNode ASTNode;
 struct ASTNode {
     ASTNodeType node_type;
-    ASTNode *child;
+    ASTNode *child[AST_CHILDREN];
     ASTNode *sibling;
     int column;
     int line;
     union attribute {
-        char *name;
         int value;
+        TokenType basic_type;
         TokenType operation;
-        struct type_info {
-            TokenType basic_type;
+        struct id {
+            char *name;
             int is_array;
-        } type_info;
+            int is_function;
+        } id;
     } attribute;
 };
 
-ASTNode* create_ast_node(ASTNodeType node_type, int column, int line);
+ASTNode* create_ast_node(ASTNodeType node_type, int column, int line);/*
 void add_ast_node_child(ASTNode *parent, ASTNode* child);
-void add_ast_node_sibling(ASTNode *existing_node, ASTNode* new_node);
+void add_ast_node_sibling(ASTNode *existing_node, ASTNode* new_node);*/
 void deallocate_ast(ASTNode *node);
 
 void print_indent(int spaces);
-void print_ast(ASTNode *node, int current_indent);
+void print_ast(ASTNode *node, int current_indent, int has_sibling);
 
 void synchronize(SYNC_SET sync_set);
 void verify_token(SYNC_SET first_set, SYNC_SET sync_set);
