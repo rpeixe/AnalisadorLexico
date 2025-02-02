@@ -8,13 +8,13 @@
 // Bitmask para o conjunto de sincronização (suporta até 32 tokens). Cada bit diz se o token está ou não no conjunto.
 typedef __uint32_t SYNC_SET;
 
-typedef enum {
+typedef enum ASTNodeKind {
     KIND_STATEMENT,
     KIND_EXPRESSION,
     KIND_DECLARATION
 } ASTNodeKind;
 
-typedef enum {
+typedef enum ASTNodeType {
     AST_IF,
     AST_WHILE,
     AST_RETURN,
@@ -24,28 +24,57 @@ typedef enum {
     AST_TYPE
 } ASTNodeType;
 
+typedef enum IDType {
+    ID_VAR,
+    ID_ARRAY,
+    ID_FUNCTION
+} IDType;
+
+typedef enum DataType {
+    DATA_ERROR,
+    DATA_INT,
+    DATA_VOID
+} DataType;
+
+typedef enum OperationType {
+    OP_ERROR,
+    OP_PLUS,
+    OP_MINUS,
+    OP_MULTIPLY,
+    OP_DIVIDE,
+    OP_LESSER,
+    OP_LESSER_EQUAL,
+    OP_GREATER,
+    OP_GREATER_EQUAL,
+    OP_EQUAL,
+    OP_NOT_EQUAL,
+    OP_ASSIGN,
+} OperationType;
+
 typedef struct ASTNode ASTNode;
 struct ASTNode {
     ASTNodeType node_type;
     ASTNode *child[AST_CHILDREN];
     ASTNode *sibling;
+    DataType return_type; // usado na análise semântica
     int column;
     int line;
     union attribute {
         int value;
-        TokenType basic_type;
-        TokenType operation;
+        OperationType operation;
         struct id {
             char *name;
-            int is_array;
-            int is_function;
+            IDType id_type;
+            IDType symbol_type; // usado na análise semântica
         } id;
     } attribute;
 };
 
-ASTNode* create_ast_node(ASTNodeType node_type, int column, int line);/*
-void add_ast_node_child(ASTNode *parent, ASTNode* child);
-void add_ast_node_sibling(ASTNode *existing_node, ASTNode* new_node);*/
+DataType get_token_data_type(TokenType token_type);
+OperationType get_token_op_type(TokenType token_type);
+
+ASTNode* create_ast_node(ASTNodeType node_type, int column, int line);
+ASTNode* create_ast_id_node(char* name, int column, int line);
 void deallocate_ast(ASTNode *node);
 
 void print_indent(int spaces);

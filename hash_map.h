@@ -1,7 +1,7 @@
 #ifndef HASH_MAP_H
 #define HASH_MAP_H
 
-#define MAX_KEY_LEN (64)
+#define MAX_KEY_LENGTH (128)
 
 typedef struct HashMapNode {
     char *key;

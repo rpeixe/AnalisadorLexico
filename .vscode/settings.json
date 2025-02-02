@@ -5,6 +5,7 @@
         "scanner.h": "c",
         "predictive_tree.h": "c",
         "stdlib.h": "c",
-        "string.h": "c"
+        "string.h": "c",
+        "semantic_analyzer.h": "c"
     }
 }

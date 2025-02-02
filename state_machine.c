@@ -161,6 +161,7 @@ int decode_charset(const char *charset, char (*out_decoded_charset)[129]) {
 
             // Range
             case 4:
+            {
                 if (c <= (*out_decoded_charset)[j-1]) {
                     return 0;
                 }
@@ -171,6 +172,7 @@ int decode_charset(const char *charset, char (*out_decoded_charset)[129]) {
                 }
 
                 charset_state = 2;
+            }
             break;
         }
     }
@@ -215,6 +217,7 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
 
             // Estado
             case '>':
+            {
                 int id, accepting;
 
                 fscanf(file, "%d %d\n", &id, &accepting);
@@ -224,10 +227,12 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
                 // printf("Id: %d, Accepting: %d\n", id, accepting);
 
                 state_machine->states[id] = current_state;
+            }
             break;
 
             // Transicao
             case '+':
+            {
                 char charset[NUM_TRANSITIONS + 1], token_name[16];
                 int next, advance, store;
 
@@ -248,6 +253,7 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
 
                 // printf("Next: %d, Advance: %d, Store: %d, Charset: \"%s\", Token: %s\n", next, advance, store, decoded_charset, token_name);
                 set_state_transition_range(current_state, decoded_charset, next, advance, store, *token_type);
+            }
             break;
 
             default:

@@ -30,7 +30,7 @@ GrammarSymbol *add_or_get_symbol(const char *name, int symbol_type) {
 
     // Cria um novo símbolo
     GrammarSymbol *new_symbol = (GrammarSymbol *) malloc(sizeof(GrammarSymbol));
-    new_symbol->name = (char *) calloc(MAX_KEY_LEN, sizeof(char));
+    new_symbol->name = (char *) calloc(MAX_KEY_LENGTH, sizeof(char));
     strcpy(new_symbol->name, name);
     new_symbol->symbol_type = symbol_type;
     new_symbol->rules = NULL;
@@ -52,7 +52,7 @@ GrammarSymbol *add_or_get_symbol(const char *name, int symbol_type) {
 
 int process_rule_line(const char *line, int line_index) {
     int i = 0, j = 0, state = 0;
-    char c, buffer[MAX_KEY_LEN];
+    char c, buffer[MAX_KEY_LENGTH];
 
     Rule *new_rule = (Rule *) malloc(sizeof(Rule));
     new_rule->lhs = NULL;

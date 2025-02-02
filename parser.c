@@ -25,17 +25,100 @@ const char *AST_NAMES[] = {
     "TYPE"
 };
 
+const char *ID_TYPE_NAMES[] = {
+    "var_simples",
+    "vetor",
+    "função"
+};
+
+const char *DATA_TYPE_NAMES[] = {
+    "error_type",
+    "int",
+    "void"
+};
+
+const char *OP_TYPE_NAMES[] = {
+    "error_op",
+    "+",
+    "-",
+    "*",
+    "/",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "==",
+    "!=",
+    "="
+};
+
+DataType get_token_data_type(TokenType token_type) {
+    switch (token_type) {
+        case TOKEN_INT:
+            return DATA_INT;
+            break;
+        case TOKEN_VOID:
+            return DATA_VOID;
+            break;
+        default:
+            return DATA_ERROR;
+            break;
+    }
+}
+
+OperationType get_token_op_type(TokenType token_type) {
+    switch (token_type) {
+        case TOKEN_PLUS:
+            return OP_PLUS;
+            break;
+        case TOKEN_MINUS:
+            return OP_MINUS;
+            break;
+        case TOKEN_MULTIPLY:
+            return OP_MULTIPLY;
+            break;
+        case TOKEN_DIVIDE:
+            return OP_DIVIDE;
+            break;
+        case TOKEN_LESSER:
+            return OP_LESSER;
+            break;
+        case TOKEN_LESSER_EQUAL:
+            return OP_LESSER_EQUAL;
+            break;
+        case TOKEN_GREATER:
+            return OP_GREATER;
+            break;
+        case TOKEN_GREATER_EQUAL:
+            return OP_GREATER_EQUAL;
+            break;
+        case TOKEN_EQUAL:
+            return OP_EQUAL;
+            break;
+        case TOKEN_NOT_EQUAL:
+            return OP_NOT_EQUAL;
+            break;
+        case TOKEN_ASSIGN:
+            return OP_ASSIGN;
+            break;
+        default:
+            return OP_ERROR;
+            break;
+    }
+}
+
 ASTNode* create_ast_node(ASTNodeType node_type, int column, int line) {
     ASTNode* node = (ASTNode *) malloc(sizeof(ASTNode));
     node->node_type = node_type;
     node->column = column;
     node->line = line;
+    node->return_type = DATA_ERROR;
 
     int i;
     for (i = 0; i < AST_CHILDREN; i++) {
         node->child[i] = NULL;
     }
-
+    
     node->sibling = NULL;
     return node;
 }
@@ -43,52 +126,18 @@ ASTNode* create_ast_node(ASTNodeType node_type, int column, int line) {
 ASTNode* create_ast_id_node(char* name, int column, int line) {
     ASTNode *id_node = create_ast_node(AST_ID, column, line);
     
-    char *id = (char *) malloc(sizeof(LEXEME_MAX_LENGTH));
-    strcpy(id, g_current_token->lexeme);
+    char *id = (char *) calloc(MAX_LEXEME_LENGTH, sizeof(char));
+    strcpy(id, name);
     id_node->attribute.id.name = id;
-    id_node->attribute.id.is_array = 0;
-    id_node->attribute.id.is_function = 0;
+    id_node->attribute.id.id_type = ID_VAR;
+    id_node->attribute.id.symbol_type = ID_VAR;
 
     return id_node;
 }
-/*
-void add_ast_node_child(ASTNode *parent, ASTNode* child) {
-    if (parent->child == NULL) {
-        parent->child = child;
-    }
-    else {
-        ASTNode* previous_sibling = parent->child;
-
-        while (previous_sibling->sibling != NULL) {
-            previous_sibling = previous_sibling->sibling;
-        }
-
-        previous_sibling->sibling = child;
-    }
-}
-
-void add_ast_node_sibling(ASTNode *existing_node, ASTNode* new_node) {
-    if (existing_node->sibling == NULL) {
-        existing_node->sibling = new_node;
-    }
-    else {
-        ASTNode* previous_sibling = existing_node->sibling;
-
-        while (previous_sibling->sibling != NULL) {
-            previous_sibling = previous_sibling->sibling;
-        }
-
-        previous_sibling->sibling = new_node;
-    }
-}*/
 
 void deallocate_ast(ASTNode *node) {
     if (node == NULL) {
         return;
-    }
-
-    if (node->sibling != NULL) {
-        deallocate_ast(node->sibling);
     }
 
     int i;
@@ -96,6 +145,14 @@ void deallocate_ast(ASTNode *node) {
         if (node->child[i] != NULL) {
             deallocate_ast(node->child[i]);
         }
+    }
+
+    if (node->sibling != NULL) {
+        deallocate_ast(node->sibling);
+    }
+
+    if (node->node_type == AST_ID) {
+        free(node->attribute.id.name);
     }
 
     free(node);
@@ -117,16 +174,16 @@ void print_ast(ASTNode *node, int current_indent, int has_sibling) {
 
     switch (node->node_type) {
         case AST_OP:
-            printf("%s", TOKEN_NAMES[node->attribute.operation]);
+            printf("%s", OP_TYPE_NAMES[node->attribute.operation]);
         break;
 
         case AST_TYPE:
-            printf("%s", TOKEN_NAMES[node->attribute.basic_type]);
+            printf("%s", DATA_TYPE_NAMES[node->return_type]);
         break;
 
         case AST_ID:
             printf("%s", node->attribute.id.name);
-            if (node->attribute.id.is_array) {
+            if (node->attribute.id.id_type == ID_ARRAY) {
                 printf("[]");
             }
         break;
@@ -168,17 +225,6 @@ void print_ast(ASTNode *node, int current_indent, int has_sibling) {
         printf("\n");
     }
 }
-/*
-SYNC_SET create_sync_set(TokenType tokens[], int count) {
-    SYNC_SET set = EMPTY_SET;
-    int i;
-
-    for (i = 0; i < count; i++) {
-        ADD_TO_SET(set, tokens[i]);
-    }
-
-    return set;
-}*/
 
 // Modo pânico
 void synchronize(SYNC_SET sync_set) {
@@ -261,14 +307,14 @@ ASTNode *parse_declaration(SYNC_SET sync_set) {
     type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
     root_node = type_node;
 
-    type_node->attribute.basic_type = g_current_token->token_type;
+    type_node->return_type = get_token_data_type(g_current_token->token_type);
 
     match(g_current_token->token_type);
 
     SYNC_SET id_set = CREATE_SET(TOKEN_IDENTIFIER);
     verify_token(id_set, sync_set);
     if (!IS_IN_SET(id_set, g_current_token->token_type)) {
-        free(type_node);
+        deallocate_ast(root_node);
         return NULL;
     }
 
@@ -282,14 +328,13 @@ ASTNode *parse_declaration(SYNC_SET sync_set) {
     ADD_TO_SET(dec_tail_first_set, TOKEN_SEMICOLON);
     verify_token(dec_tail_first_set, sync_set);
     if (!IS_IN_SET(dec_tail_first_set, g_current_token->token_type)) {
-        free(type_node);
-        free(id_node);
+        deallocate_ast(root_node);
         return NULL;
     }
 
     if (g_current_token->token_type == TOKEN_LEFT_PAREN) {
         // Declaração de função
-        id_node->attribute.id.is_function = 1;
+        id_node->attribute.id.id_type = ID_FUNCTION;
 
         match(TOKEN_LEFT_PAREN);
         ASTNode *params = parse_params();
@@ -302,7 +347,7 @@ ASTNode *parse_declaration(SYNC_SET sync_set) {
     else {
         if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
             // Declaração de vetor
-            id_node->attribute.id.is_array = 1;
+            id_node->attribute.id.id_type = ID_ARRAY;
 
             match(TOKEN_LEFT_BRACKET);
 
@@ -324,7 +369,7 @@ ASTNode *parse_declaration(SYNC_SET sync_set) {
 
 ASTNode *parse_var_declaration() {
     ASTNode *root_node, *type_node;
-    TokenType return_type;
+    DataType return_type;
 
     int starting_column, starting_line;
     starting_column = g_current_token->column;
@@ -336,8 +381,8 @@ ASTNode *parse_var_declaration() {
             type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
             root_node = type_node;
 
-            return_type = g_current_token->token_type;
-            type_node->attribute.basic_type = return_type;
+            return_type = get_token_data_type(g_current_token->token_type);
+            type_node->return_type = return_type;
 
             match(g_current_token->token_type);
         break;
@@ -354,7 +399,7 @@ ASTNode *parse_var_declaration() {
 
     if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
         // Declaração de vetor
-        id_node->attribute.id.is_array = 1;
+        id_node->attribute.id.id_type = ID_ARRAY;
 
         match(TOKEN_LEFT_BRACKET);
 
@@ -383,10 +428,11 @@ ASTNode *parse_params() {
 
     switch (g_current_token->token_type) {
         case TOKEN_INT:
+        {
             ASTNode *type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
             root_node = type_node;
 
-            type_node->attribute.operation = g_current_token->token_type;
+            type_node->return_type = DATA_INT;
 
             match(TOKEN_INT);
 
@@ -396,17 +442,18 @@ ASTNode *parse_params() {
             match(TOKEN_IDENTIFIER);
 
             if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
-                id_node->attribute.id.is_array = 1;
+                id_node->attribute.id.id_type = ID_ARRAY;
 
                 match(TOKEN_LEFT_BRACKET);
                 match(TOKEN_RIGHT_BRACKET);
             }
+        }
         break;
 
         case TOKEN_VOID:
+        {
             starting_column = g_current_token->column;
             starting_line = g_current_token->line;
-            TokenType return_type = g_current_token->token_type;
 
             match(TOKEN_VOID);
 
@@ -414,10 +461,10 @@ ASTNode *parse_params() {
                 return root_node;
             }
 
-            type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
+            ASTNode *type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
             root_node = type_node;
 
-            type_node->attribute.operation = return_type;
+            type_node->return_type = DATA_VOID;
 
             id_node = create_ast_id_node(g_current_token->lexeme, starting_column, starting_line);
             type_node->child[0] = id_node;
@@ -425,11 +472,12 @@ ASTNode *parse_params() {
             match(TOKEN_IDENTIFIER);
 
             if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
-                id_node->attribute.id.is_array = 1;
+                id_node->attribute.id.id_type = ID_ARRAY;
 
                 match(TOKEN_LEFT_BRACKET);
                 match(TOKEN_RIGHT_BRACKET);
             }
+        }
         break;
 
         default:
@@ -453,19 +501,19 @@ ASTNode *parse_params() {
 ASTNode *parse_param() {
     ASTNode *root_node = NULL, *type_node;
     int starting_column, starting_line;
-    TokenType return_type;
+    DataType return_type;
 
     switch(g_current_token->token_type) {
         case TOKEN_INT:
         case TOKEN_VOID:
             starting_column = g_current_token->column;
             starting_line = g_current_token->line;
-            return_type = g_current_token->token_type;
+            return_type = get_token_data_type(g_current_token->token_type);
 
             type_node = create_ast_node(AST_TYPE, starting_column, starting_line);
             root_node = type_node;
 
-            type_node->attribute.operation = return_type;
+            type_node->return_type = return_type;
 
             match(g_current_token->token_type);
         break;
@@ -481,7 +529,7 @@ ASTNode *parse_param() {
     match(TOKEN_IDENTIFIER);
 
     if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
-        id_node->attribute.id.is_array = 1;
+        id_node->attribute.id.id_type = ID_ARRAY;
         match(TOKEN_LEFT_BRACKET);
         match(TOKEN_RIGHT_BRACKET);
     }
@@ -556,11 +604,19 @@ ASTNode *parse_statement_list() {
         if (root_node == NULL) {
             root_node = statement_node;
             tail_node = root_node;
+            
+            while (tail_node->sibling != NULL) {
+                tail_node = tail_node->sibling;
+            }
         }
         else {
             if (statement_node) {
                 tail_node->sibling = statement_node;
                 tail_node = statement_node;
+
+                while (tail_node->sibling != NULL) {
+                    tail_node = tail_node->sibling;
+                }
             }
         }
     }
@@ -692,6 +748,7 @@ ASTNode *parse_expression() {
 
     switch (g_current_token->token_type) {
         case TOKEN_IDENTIFIER:
+        {
             ASTNode *id_node = create_ast_id_node(g_current_token->lexeme, starting_column, starting_line);
             root_node = id_node;
 
@@ -699,7 +756,7 @@ ASTNode *parse_expression() {
 
             if (g_current_token->token_type == TOKEN_LEFT_PAREN) {
                 // Ativação
-                id_node->attribute.id.is_function = 1;
+                id_node->attribute.id.id_type = ID_FUNCTION;
 
                 match(TOKEN_LEFT_PAREN);
 
@@ -713,7 +770,7 @@ ASTNode *parse_expression() {
 
                 if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
                     // Vetor
-                    id_node->attribute.id.is_array = 1;
+                    id_node->attribute.id.id_type = ID_ARRAY;
 
                     match(TOKEN_LEFT_BRACKET);
                     ASTNode *expression_node = parse_expression();
@@ -725,8 +782,9 @@ ASTNode *parse_expression() {
                 switch (g_current_token->token_type) {
                     // <var> = <expression>
                     case TOKEN_ASSIGN:
+                    {
                         ASTNode *assign_node = create_ast_node(AST_OP, starting_column, starting_line);
-                        assign_node->attribute.operation = TOKEN_ASSIGN;
+                        assign_node->attribute.operation = OP_ASSIGN;
 
                         match(TOKEN_ASSIGN);
 
@@ -735,13 +793,15 @@ ASTNode *parse_expression() {
                         assign_node->child[0] = root_node;
                         assign_node->child[1] = expression_node;
                         root_node = assign_node;
+                    }
                     break;
 
                     // <var> { <mult> <factor> } { <add> <term> } [ <relational> <additive_expression> ]
                     default:
+                    {
                         while (g_current_token->token_type == TOKEN_MULTIPLY || g_current_token->token_type == TOKEN_DIVIDE) {
                             ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-                            operation_node->attribute.operation = g_current_token->token_type;
+                            operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
                             match(g_current_token->token_type);
 
@@ -754,7 +814,7 @@ ASTNode *parse_expression() {
 
                         while (g_current_token->token_type == TOKEN_PLUS || g_current_token->token_type == TOKEN_MINUS) {
                             ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-                            operation_node->attribute.operation = g_current_token->token_type;
+                            operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
                             match(g_current_token->token_type);
 
@@ -772,8 +832,9 @@ ASTNode *parse_expression() {
                             case TOKEN_GREATER_EQUAL:
                             case TOKEN_EQUAL:
                             case TOKEN_NOT_EQUAL:
+                            {
                                 ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-                                operation_node->attribute.operation = g_current_token->token_type;
+                                operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
                                 match(g_current_token->token_type);
 
@@ -782,14 +843,17 @@ ASTNode *parse_expression() {
                                 operation_node->child[0] = root_node;
                                 operation_node->child[1] = additive_expression_node;
                                 root_node = operation_node;
+                            }
                             break;
 
                             default:
                             break;
                         }
+                    }
                     break;
                 }
             }
+        }
         break;
         
         case TOKEN_NUMBER:
@@ -820,7 +884,7 @@ ASTNode *parse_var() {
 
     if (g_current_token->token_type == TOKEN_LEFT_BRACKET) {
         // Vetor
-        id_node->attribute.id.is_array = 1;
+        id_node->attribute.id.id_type = ID_ARRAY;
 
         match(TOKEN_LEFT_BRACKET);
 
@@ -849,8 +913,9 @@ ASTNode *parse_simple_expression() {
         case TOKEN_GREATER_EQUAL:
         case TOKEN_EQUAL:
         case TOKEN_NOT_EQUAL:
+        {
             ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-            operation_node->attribute.operation = g_current_token->token_type;
+            operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
             match(g_current_token->token_type);
 
@@ -859,6 +924,7 @@ ASTNode *parse_simple_expression() {
             operation_node->child[0] = root_node;
             operation_node->child[1] = additive_expression_node;
             root_node = operation_node;
+        }
         break;
 
         default:
@@ -879,7 +945,7 @@ ASTNode *parse_additive_expression() {
 
     while (g_current_token->token_type == TOKEN_PLUS || g_current_token->token_type == TOKEN_MINUS) {
         ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-        operation_node->attribute.operation = g_current_token->token_type;
+        operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
         match(g_current_token->token_type);
 
@@ -904,7 +970,7 @@ ASTNode *parse_term() {
 
     while (g_current_token->token_type == TOKEN_MULTIPLY || g_current_token->token_type == TOKEN_DIVIDE) {
         ASTNode *operation_node = create_ast_node(AST_OP, starting_column, starting_line);
-        operation_node->attribute.operation = g_current_token->token_type;
+        operation_node->attribute.operation = get_token_op_type(g_current_token->token_type);
 
         match(g_current_token->token_type);
 
@@ -933,13 +999,14 @@ ASTNode *parse_factor() {
         break;
 
         case TOKEN_IDENTIFIER: 
+        {
             ASTNode *id_node = create_ast_id_node(g_current_token->lexeme, starting_column, starting_line);
             root_node = id_node;
             match(TOKEN_IDENTIFIER);
 
             if (g_current_token->token_type == TOKEN_LEFT_PAREN) {
                 // Ativação
-                id_node->attribute.id.is_function = 1;
+                id_node->attribute.id.id_type = ID_FUNCTION;
 
                 match(TOKEN_LEFT_PAREN);
 
@@ -948,6 +1015,7 @@ ASTNode *parse_factor() {
 
                 match(TOKEN_RIGHT_PAREN);
             }
+        }
         break; 
 
         case TOKEN_NUMBER:

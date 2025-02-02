@@ -4,12 +4,14 @@
 #include "state_machine.h"
 #include "scanner.h"
 #include "parser.h"
+#include "semantic_analyzer.h"
 
 extern Token *g_current_token;
 
 FILE *g_source_file = NULL;
 int g_scanner_verbose = 0;
 int g_parser_verbose = 0;
+int g_semantic_verbose = 0;
 
 int main(int argc, char *argv[]) {
     int i;
@@ -24,6 +26,11 @@ int main(int argc, char *argv[]) {
                 case 'p':
                 case 'P':
                     g_parser_verbose = 1;
+                break;
+
+                case 's':
+                case 'S':
+                    g_semantic_verbose = 1;
                 break;
 
                 default:
@@ -59,14 +66,16 @@ int main(int argc, char *argv[]) {
         print_ast(ast, 0, 0);
     }
 
-    /*while (g_current_token) {
-        if (g_scanner_verbose) {
-            print_token(g_current_token);
-        }
-        get_next_token();
-    }*/
+    allocate_symbol_table();
+    semantic_analysis(ast);
+
+    if (g_semantic_verbose) {
+        print_symbol_table();
+    }
 
     teardown_scanner();
+    deallocate_ast(ast);
+    deallocate_symbol_table();
     fclose(g_source_file);
 
     return 0;

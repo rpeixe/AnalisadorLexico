@@ -19,8 +19,8 @@ unsigned int hash_function(const char *str) {
 void hash_map_insert(HashMap *map, const char *key, void *value) {
     unsigned int hash = hash_function(key) % map->capacity;
     HashMapNode *new_node = (HashMapNode *) malloc(sizeof(HashMapNode));
-    new_node->key = (char *) calloc(MAX_KEY_LEN, sizeof(char));
-    strncpy(new_node->key, key, MAX_KEY_LEN);
+    new_node->key = (char *) calloc(MAX_KEY_LENGTH, sizeof(char));
+    strncpy(new_node->key, key, MAX_KEY_LENGTH);
     new_node->value = value;
     new_node->next = map->nodes[hash];
     map->nodes[hash] = new_node;

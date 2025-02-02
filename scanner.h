@@ -7,7 +7,7 @@
 #include "state_machine.h"
 
 #define BUFFER_SIZE (256)
-#define LEXEME_MAX_LENGTH (64)
+#define MAX_LEXEME_LENGTH (64)
 #define TOKENS_TABLE_CAPACITY (128)
 #define KEYWORDS_TABLE_CAPACITY (128)
 #define NUM_TOKENS (30)
@@ -21,7 +21,7 @@ typedef struct Buffer {
     int column;
 } Buffer;
 
-typedef enum {
+typedef enum TokenType {
     TOKEN_ELSE,
     TOKEN_IF,
     TOKEN_INT,

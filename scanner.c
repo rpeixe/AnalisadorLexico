@@ -8,15 +8,15 @@
 extern FILE* g_source_file;
 extern int g_scanner_verbose;
 
-Buffer *g_buffer;
+Buffer *g_buffer = NULL;
 
-StateMachine *g_scanner_state_machine;
+StateMachine *g_scanner_state_machine = NULL;
 
-HashMap *g_tokens_table;
-HashMap *g_keywords_table;
+HashMap *g_tokens_table = NULL;
+HashMap *g_keywords_table = NULL;
 
 char g_current_char;
-Token *g_current_token;
+Token *g_current_token = NULL;
 
 const char *TOKEN_NAMES[] = {
     "ELSE",
@@ -62,7 +62,7 @@ const char *RESERVED_KEYWORDS[] = {
 
 Token* allocate_token() {
     Token* token = (Token *) malloc(sizeof(Token));
-    token->lexeme = (char *) calloc(LEXEME_MAX_LENGTH, sizeof(char));
+    token->lexeme = (char *) calloc(MAX_LEXEME_LENGTH, sizeof(char));
     token->line = 0;
 
     return token;
