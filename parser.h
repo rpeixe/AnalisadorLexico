@@ -5,9 +5,6 @@
 
 #define AST_CHILDREN (3)
 
-// Bitmask para o conjunto de sincronização (suporta até 32 tokens). Cada bit diz se o token está ou não no conjunto.
-typedef __uint32_t SYNC_SET;
-
 typedef enum ASTNodeKind {
     KIND_STATEMENT,
     KIND_EXPRESSION,
@@ -80,13 +77,11 @@ void deallocate_ast(ASTNode *node);
 void print_indent(int spaces);
 void print_ast(ASTNode *node, int current_indent, int has_sibling);
 
-void synchronize(SYNC_SET sync_set);
-void verify_token(SYNC_SET first_set, SYNC_SET sync_set);
-void print_syntax_error();
+void syntax_error();
 void match(TokenType expected);
 
 ASTNode *parse_program();
-ASTNode *parse_declaration(SYNC_SET sync_set);
+ASTNode *parse_declaration();
 ASTNode *parse_var_declaration();
 ASTNode *parse_params();
 ASTNode *parse_param();
