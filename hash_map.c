@@ -1,11 +1,13 @@
+// Implementação da tabela hash
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "hash_map.h"
 
+// Algoritmo DJB2 para função hash. Funciona melhor em tabelas onde a capacidade é uma potência de 2 (128, 256, etc).
 unsigned int hash_function(const char *str) {
-    // Algoritmo DJB2
     unsigned int hash = 5381;
     int c;
 
@@ -18,11 +20,15 @@ unsigned int hash_function(const char *str) {
 
 void hash_map_insert(HashMap *map, const char *key, void *value) {
     unsigned int hash = hash_function(key) % map->capacity;
-    HashMapNode *new_node = (HashMapNode *) malloc(sizeof(HashMapNode));
+
+    HashMapNode *new_node = (HashMapNode *) malloc(sizeof(HashMapNode))
+    ;
     new_node->key = (char *) calloc(MAX_KEY_LENGTH, sizeof(char));
     strncpy(new_node->key, key, MAX_KEY_LENGTH);
+
     new_node->value = value;
     new_node->next = map->nodes[hash];
+
     map->nodes[hash] = new_node;
 }
 

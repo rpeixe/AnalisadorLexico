@@ -1,3 +1,5 @@
+// Arquivo responsável pela análise léxica dirigida por tabela
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -7,6 +9,8 @@
 
 extern FILE* g_source_file;
 extern int g_scanner_verbose;
+
+// Definições de variáveis globais
 
 Buffer *g_buffer = NULL;
 
@@ -47,8 +51,7 @@ const char *TOKEN_NAMES[] = {
     "{",
     "}",
     "ERROR",
-    "EOF",
-    ""
+    "EOF"
 };
 
 const char *RESERVED_KEYWORDS[] = {

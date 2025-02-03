@@ -1,12 +1,11 @@
+// Implementação do DFA utilizado na análise léxica
+
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "hash_map.h"
 #include "state_machine.h"
 #include "scanner.h"
-
-#define NUM_TRANSITIONS 128
-#define NUM_STATES 12
 
 State *allocate_state(int id, int accepting) {
     State *new_state = (State *) malloc(sizeof(State));
@@ -70,8 +69,9 @@ int state_machine_is_accepting(StateMachine *state_machine) {
     return current_state->accepting == 1;
 }
 
-// Retorna 0 se não chegar ou 1 se chegar no estado de aceitacao
+// Retorna 0 se não chegar ou 1 se chegar no estado de aceitação
 int decode_charset(const char *charset, char (*out_decoded_charset)[129]) {
+    // out_decoded_charset tem tamanho 128 para os caracteres ASCII e um extra para o caracter de final de string
     int i = 0, j = 0, charset_state = 0;
     char c;
 
@@ -191,7 +191,7 @@ int decode_charset(const char *charset, char (*out_decoded_charset)[129]) {
 StateMachine *create_state_machine(const char *path, HashMap *token_table) {
     FILE *file = fopen(path, "r");
     if (file == NULL) {
-        fprintf(stderr, "Ocorreu um erro ao tentar abrir o arquivo de maquina de estados.\n");
+        fprintf(stderr, "Ocorreu um erro ao tentar abrir o arquivo de maquina de estados (\"states.txt\"). Ele deve estar localizado na raíz do Current Working Directory.\n");
         exit(1);
     }
 
@@ -224,13 +224,11 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
 
                 current_state = allocate_state(id, accepting);
 
-                // printf("Id: %d, Accepting: %d\n", id, accepting);
-
                 state_machine->states[id] = current_state;
             }
             break;
 
-            // Transicao
+            // Transição
             case '+':
             {
                 char charset[NUM_TRANSITIONS + 1], token_name[16];
@@ -251,7 +249,6 @@ StateMachine *create_state_machine(const char *path, HashMap *token_table) {
                     return NULL;
                 }
 
-                // printf("Next: %d, Advance: %d, Store: %d, Charset: \"%s\", Token: %s\n", next, advance, store, decoded_charset, token_name);
                 set_state_transition_range(current_state, decoded_charset, next, advance, store, *token_type);
             }
             break;

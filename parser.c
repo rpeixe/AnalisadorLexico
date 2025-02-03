@@ -1,3 +1,5 @@
+// Arquivo responsável pela análise sintática descendente recursiva (sem recuperação de erro)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,8 +7,7 @@
 #include "parser.h"
 #include "scanner.h"
 
-extern Token *g_current_token;
-extern const char *TOKEN_NAMES[];
+// Definição dos nomes dos tipos
 
 const char *AST_NAMES[] = {
     "IF",
@@ -49,13 +50,15 @@ DataType get_token_data_type(TokenType token_type) {
     switch (token_type) {
         case TOKEN_INT:
             return DATA_INT;
-            break;
+        break;
+
         case TOKEN_VOID:
             return DATA_VOID;
-            break;
+        break;
+
         default:
             return DATA_ERROR;
-            break;
+        break;
     }
 }
 
@@ -63,40 +66,49 @@ OperationType get_token_op_type(TokenType token_type) {
     switch (token_type) {
         case TOKEN_PLUS:
             return OP_PLUS;
-            break;
+        break;
+
         case TOKEN_MINUS:
             return OP_MINUS;
-            break;
+        break;
+
         case TOKEN_MULTIPLY:
             return OP_MULTIPLY;
-            break;
+        break;
+
         case TOKEN_DIVIDE:
             return OP_DIVIDE;
-            break;
+        break;
+
         case TOKEN_LESSER:
             return OP_LESSER;
-            break;
+        break;
+
         case TOKEN_LESSER_EQUAL:
             return OP_LESSER_EQUAL;
-            break;
+        break;
+
         case TOKEN_GREATER:
             return OP_GREATER;
-            break;
+        break;
         case TOKEN_GREATER_EQUAL:
             return OP_GREATER_EQUAL;
-            break;
+        break;
+
         case TOKEN_EQUAL:
             return OP_EQUAL;
             break;
         case TOKEN_NOT_EQUAL:
             return OP_NOT_EQUAL;
-            break;
+        break;
+
         case TOKEN_ASSIGN:
             return OP_ASSIGN;
-            break;
+        break;
+
         default:
             return OP_ERROR;
-            break;
+        break;
     }
 }
 
@@ -219,11 +231,13 @@ void print_ast(ASTNode *node, int current_indent, int has_sibling) {
     }
 }
 
+// Imprime a mensagem e encerra o programa
 void syntax_error() {
     printf("ERRO SINTATICO: \"%s\" INVALIDO [linha: %d], COLUNA: %d.\n", TOKEN_NAMES[g_current_token->token_type], g_current_token->line, g_current_token->column);
     exit(1);
 }
 
+// Se o token atual for o esperado, o consome; caso contrário, dá erro
 void match(TokenType expected) {
     if (g_current_token->token_type == expected) {
         get_next_token();
@@ -233,6 +247,7 @@ void match(TokenType expected) {
     }
 }
 
+// Função inicial da análise descendente recursiva. Corresponde a <program> e <declaration_list>
 ASTNode *parse_program() {
     ASTNode *root_node = NULL;
 

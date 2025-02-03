@@ -1,4 +1,6 @@
 # =============================================================== #
+# Arquivo para a construção do DFA do analisador léxico.          #
+# =============================================================== #
 # # = comentario, > = estado, + = transicao                       #
 # =============================================================== #
 # > ID ACCEPTING                                                  #
@@ -9,8 +11,8 @@
 # NEXT: proximo estado                                            #
 # ADVANCE: se o buffer deve avancar na leitura                    #
 # STORE: se o caractere deve ser guardado no token (-1 apaga)     #
-# CHARSET: caracteres em que se faz a transicao (veja abaixo)     #
-# TOKEN: o token que sera atribuido durante a transicao           #
+# CHARSET: caracteres em que se faz a transição (veja abaixo)     #
+# TOKEN: o token que será atribuído durante a transição           #
 # =============================================================== #
 # Exemplos de charset:                                            #
 # a: transiciona na letra "a"                                     #

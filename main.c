@@ -1,3 +1,5 @@
+// Arquivo principal, responsável por ler o comando de entrara e acionar as etapas do compilador
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -6,8 +8,6 @@
 #include "parser.h"
 #include "semantic_analyzer.h"
 
-extern Token *g_current_token;
-
 FILE *g_source_file = NULL;
 int g_scanner_verbose = 0;
 int g_parser_verbose = 0;
@@ -15,6 +15,8 @@ int g_semantic_verbose = 0;
 
 int main(int argc, char *argv[]) {
     int i;
+
+    // Checagem de parâmetros
     for (i = 1; i < argc; i++) {
         if (argv[i][0] == '-') {
             switch (argv[i][1]) {
@@ -54,28 +56,28 @@ int main(int argc, char *argv[]) {
     }
 
     if (g_source_file == NULL) {
-        fprintf(stderr, "Parametros incorretos. Uso:\n%s <fileName> [-l]\n", argv[0]);
+        fprintf(stderr, "Parametros incorretos. Uso:\n%s <fileName> [-l|-L] [-p|-P] [-s|-S]\n", argv[0]);
         exit(1);
     }
 
     setup_scanner();
+    allocate_symbol_table();
 
+    // Análise léxica e sintática
     ASTNode *ast = parse_program();
-
     if (g_parser_verbose) {
         print_ast(ast, 0, 0);
     }
 
-    allocate_symbol_table();
+    // Análise semântica
     semantic_analysis(ast);
-
     if (g_semantic_verbose) {
         print_symbol_table();
     }
 
-    teardown_scanner();
     deallocate_ast(ast);
     deallocate_symbol_table();
+    teardown_scanner();
     fclose(g_source_file);
 
     return 0;

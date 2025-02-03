@@ -1,3 +1,5 @@
+// Arquivo responsável pela análise semântica
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,10 +7,6 @@
 #include "semantic_analyzer.h"
 #include "parser.h"
 #include "hash_map.h"
-
-extern const char *ID_TYPE_NAMES[];
-extern const char *DATA_TYPE_NAMES[];
-extern const char *OP_TYPE_NAMES[];
 
 HashMap *g_symbol_table = NULL;
 
@@ -207,11 +205,11 @@ void preset_functions() {
         type_node->child[0] = id_node;
 
         insert_params(output_symbol, type_node);
-        deallocate_ast(type_node); // nó não é mais necessário
+        deallocate_ast(type_node); // Nó não é mais necessário
 }
 
 void semantic_analysis(ASTNode *ast) {
-    preset_functions(); // adiciona 'input(void) {...}' e 'void output(int x) {...}' à tabela
+    preset_functions(); // Adiciona 'input(void) {...}' e 'void output(int x) {...}' à tabela
 
     // Sempre começa com uma declaração global
     ASTNode *type_node = ast;
@@ -282,10 +280,6 @@ void semantic_analysis(ASTNode *ast) {
 
 void analyze_node(ASTNode *node, char *scope) {
     SymbolTableNode *function_node = (SymbolTableNode *) hash_map_get(g_symbol_table, scope);
-    if (!function_node) {
-        printf("Erro interno\n");
-        exit(1);
-    }
 
     switch(node->node_type) {
         case AST_IF:
@@ -322,15 +316,6 @@ void analyze_node(ASTNode *node, char *scope) {
         {
             ASTNode *left_operand_node = node->child[0];
             ASTNode *right_operand_node = node->child[1];
-
-            if (!left_operand_node) {
-                printf("Erro: operador sem operando esquerdo\n");
-                exit(1);
-            }
-            if (!right_operand_node) {
-                printf("Erro: operador sem operando direito\n");
-                exit(1);
-            }
 
             analyze_node(left_operand_node, scope);
             analyze_node(right_operand_node, scope);
@@ -406,11 +391,6 @@ void analyze_node(ASTNode *node, char *scope) {
             }
             else if (id_type == ID_ARRAY) {
                 ASTNode *index_node = node->child[0];
-
-                if (index_node == NULL) {
-                    printf("Erro de construção da AST: array sem índice.\n");
-                    exit(1);
-                }
                 
                 analyze_node(index_node, scope);
             }
@@ -429,11 +409,6 @@ void analyze_node(ASTNode *node, char *scope) {
 
             ASTNode *declared_id_node = node->child[0];
 
-            if (!declared_id_node) {
-                printf("Erro de construção da AST: declaração sem ID.\n");
-                exit(1);
-            }
-
             char *declared_id_name = declared_id_node->attribute.id.name;
             IDType declared_id_type = declared_id_node->attribute.id.id_type;
             int declared_id_line = declared_id_node->line;
@@ -446,11 +421,6 @@ void analyze_node(ASTNode *node, char *scope) {
 
             if (declared_id_type == ID_ARRAY) {
                 ASTNode *index_node = declared_id_node->child[0];
-
-                if (!declared_id_node->child[0]) {
-                    printf("Erro de construção da AST: array sem índice.\n");
-                    exit(1);
-                }
                 
                 if (index_node->node_type == AST_NUM) {
                     int array_size = index_node->attribute.value;
